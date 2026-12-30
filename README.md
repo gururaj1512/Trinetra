@@ -14,7 +14,7 @@ One small Python process serves everything. It uses only free and open services,
 | --- | --- |
 | Report a missing or found person with photos | Review face matches side by side |
 | Private family groups with a distance warning | Live crowd levels, alerts and cameras |
-| Map, nearby help, and less crowded routes | Check footage for crowds, weapons, fire and missing people |
+| Map, nearby help, and less crowded routes. The map can be saved for offline use | Check footage for crowds, weapons, fire and missing people |
 | Temples and ghats with directions | Answer SOS requests and dispatch ambulances |
 | Weather, river, earthquake and crowd risk | Manage zones, assembly points, camps and beds |
 | SOS requests with live status | |
@@ -82,7 +82,8 @@ about 80 MB at start, 135 MB when idle after use, and up to 1.2 GB while running
 - Detections are hints for a person to check. They miss things and make mistakes. See the [measurements](docs/models.md).
 - The conditions page is not an official warning service.
 - An SOS request reaches staff only if someone is watching the medical dashboard. In danger, call 112.
-- Live traffic, offline maps and satellite analysis are not available, because no free source covers them.
+- Live traffic and satellite analysis are not available, because no free source covers them.
+- A saved map works without a connection, but finding a new route does not.
 
 ## Development
 
@@ -90,7 +91,7 @@ about 80 MB at start, 135 MB when idle after use, and up to 1.2 GB while running
 scripts/check.sh
 ```
 
-This runs the linters, 65 backend tests, 12 web tests and the web build.
+This runs the linters, 69 backend tests, 13 web tests and the web build.
 For live reload, run `backend/.venv/bin/uvicorn app.main:app --reload` in `backend/` and `npm run dev` in `web/`.
 
 ## License

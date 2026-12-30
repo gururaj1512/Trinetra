@@ -32,11 +32,13 @@ All are free and need no key. Check their terms before heavy or commercial use.
 | --- | --- |
 | Open-Meteo | Weather and the GloFAS river model. Free for non-commercial use |
 | USGS | Earthquakes |
-| OpenStreetMap tiles, Nominatim, Overpass, FOSSGIS routing | Map, search, places, routes. Shared community servers with fair-use limits |
+| OpenFreeMap | Base map. May be saved for offline use |
+| Nominatim, Overpass, FOSSGIS routing | Search, places, routes. Shared community servers with fair-use limits. Places start from a copy in `backend/app/data/places.json` |
+| OpenStreetMap tiles | Base map on old phones without WebGL |
 | Google Translate | Page translation, only after a visitor picks a language |
 | Gemini | Only if you add a key. The free plan may use questions to improve Google's products |
 
-For a real event, run your own tile, search and routing servers. Search, places and routing addresses are settings. The tile address is in `web/src/components/Map.tsx`.
+For a real event, run your own tile, search and routing servers. Search, places and routing addresses are settings. The map address is in `web/src/lib/offline.ts`.
 
 ## Deployment
 

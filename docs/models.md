@@ -21,13 +21,26 @@ so expect lower accuracy on real cameras. They are not a benchmark.
 | Same person, different photos | Similarity 0.61 to 0.84 (5 photos of 2 people) |
 | Different people | Similarity 0.13 or less |
 | Portraits and small groups | Exact in 2 of 2 group photos (7 and 5 people). One solo portrait counted as 2 |
-| Dense crowds | About 116 to 704 people estimated. True counts are unknown |
-| Firearms | Found in all 4 photos, and in all 8 versions shrunk into a wide frame |
-| Museum knives | Found in all 3 photos, but not at every size |
-| False weapon alarms | None in photos without weapons |
+| Packed crowds | About 390 people estimated in the Sangam photo. The true count is unknown |
 | Fire and smoke | 6 of 6 colour photos with obvious fire. Two fainter smoke photos and one engraving were not flagged |
 | Aarti lamps | Not mistaken for fire (highest score 0.12, limit 0.90) |
 | Fighting | 1 of 3 riot photos. Experimental, do not rely on it |
+
+### Checks on labelled photos
+
+These photos come from [Open Images](https://storage.googleapis.com/openimages/web/index.html) and were not used to choose
+the weapon threshold. They are ordinary web photos, mostly clear and close, so cameras will do worse.
+
+| Check | Photos | Result |
+| --- | --- | --- |
+| Guns | 40 with a gun | Flagged in 93% |
+| Knives, swords and axes | 40 with a blade | Flagged in 78% |
+| False weapon alarms | 80 without a weapon | 4% |
+| People, busy scenes | 40 with 17 to 84 marked people | Wrong by 8.6 people on average, usually too low |
+| People, quiet scenes | 20 with few people | Wrong by about 1 |
+
+The density model alone counted 232 people in a photo of a fountain with 21, because leaves and flower beds look like heads to it.
+Density now counts only within one body height of a detected person, which brought that photo to 27 and left the packed Sangam photo unchanged.
 
 ## Known limits
 

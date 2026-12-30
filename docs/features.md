@@ -2,6 +2,8 @@
 
 Screenshots come from the running app. People in them are from openly licensed photos
 ([sources](../backend/tests/fixtures/SOURCES.md)), and all names and phone numbers are invented.
+The firearm photo in the footage and monitoring pictures is by Evdpnl,
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), resized and placed inside a video frame.
 
 ## Lost & Found
 
@@ -21,6 +23,9 @@ Families can withdraw a report at any time, which deletes the photos and face da
 Search, tap or use your location. Walking and cycling routes that pass zones with recent high crowding are placed lower.
 Layers show hospitals, pharmacies, police, toilets, water, temples, ghats and stations from OpenStreetMap,
 and medical camps added by staff.
+
+"Save the map" keeps 12 km around the event, the place lists and the last route on the device, about 15 MB.
+They then open without a connection. Finding a new route still needs one.
 
 ![Map with a route](images/map.webp)
 
