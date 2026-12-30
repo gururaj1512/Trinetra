@@ -33,8 +33,8 @@ the weapon threshold. They are ordinary web photos, mostly clear and close, so c
 
 | Check | Photos | Result |
 | --- | --- | --- |
-| Guns | 40 with a gun | Flagged in 93% |
-| Knives, swords and axes | 40 with a blade | Flagged in 78% |
+| Handguns, rifles and shotguns | 40 with a gun | Flagged in 93% |
+| Knives, daggers and swords | 40 with a blade | Flagged in 78% |
 | False weapon alarms | 80 without a weapon | 4% |
 | People, busy scenes | 40 with 17 to 84 marked people | Wrong by 8.6 people on average, usually too low |
 | People, quiet scenes | 20 with few people | Wrong by about 1 |
