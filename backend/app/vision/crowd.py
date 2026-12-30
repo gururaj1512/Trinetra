@@ -2,6 +2,8 @@
 
 Box detection is accurate when people are separate but misses most heads in a
 packed crowd. DM-Count (MIT) is the reverse. Both run, and the scene decides.
+DM-Count also sees heads in leaves, flowers and fences, so only the density next
+to a detected person is counted.
 """
 
 from dataclasses import dataclass
@@ -87,11 +89,25 @@ def _boxes_to_heat(boxes: list[Detection], shape: tuple[int, ...]) -> np.ndarray
     return cv2.GaussianBlur(heat, (0, 0), 3) if boxes else heat
 
 
+def _near_people(heat: np.ndarray, boxes: list[Detection], shape: tuple[int, ...]) -> np.ndarray:
+    """Keep density within one body height of a detected person.
+
+    In a packed crowd some people are always detected, and together these areas cover the crowd.
+    """
+    mask = np.zeros(heat.shape, np.uint8)
+    scale = heat.shape[1] / shape[1]
+    for box in boxes:
+        left, top = (box.x - box.h) * scale, (box.y - box.h) * scale
+        right, bottom = (box.x + box.w + box.h) * scale, (box.y + 2 * box.h) * scale
+        cv2.rectangle(mask, (int(left), int(top)), (int(right), int(bottom)), 1, -1)
+    return heat * mask
+
+
 @isolated
 def measure_crowd(image: np.ndarray, area_m2: float | None = None) -> CrowdResult:
     boxes = detect(image, {PERSON}, threshold=0.35, grid=3)
     with pool.use("crowd_density") as model:
-        heat = model(image)
+        heat = _near_people(model(image), boxes, image.shape)
     estimate = float(heat.sum())
     if len(boxes) < SPARSE_LIMIT and estimate < DENSE_MINIMUM:
         people, method, heat = len(boxes), "detection", _boxes_to_heat(boxes, image.shape)
