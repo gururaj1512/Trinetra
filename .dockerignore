@@ -1,0 +1,7 @@
+**
+!backend/app
+!backend/requirements.txt
+!web
+web/node_modules
+web/dist
+**/__pycache__
