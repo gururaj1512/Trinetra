@@ -3,6 +3,7 @@
 import json
 import math
 import re
+from contextlib import suppress
 from functools import lru_cache
 from pathlib import Path
 
@@ -46,13 +47,19 @@ def _from_bundle(category: str) -> list[dict]:
 
 
 def nearby(category: str) -> list[dict]:
-    """Places from the live service, or from the bundled copy when the public server is busy."""
-    try:
-        return _live(category)
-    except SourceUnavailable:
-        if found := _from_bundle(category):
-            return found
-        raise
+    """Places from the live service once it has answered, and from the bundled copy until then.
+
+    The public server can take 20 seconds or refuse, so visitors do not wait for it. See refresh().
+    """
+    if not db.row("SELECT 1 FROM cache WHERE key = ?", f"places:{category}") and (saved := _from_bundle(category)):
+        return saved
+    return _live(category)
+
+
+def refresh(category: str) -> None:
+    """Fetch one list in the background. Does nothing while the stored answer is recent."""
+    with suppress(SourceUnavailable):
+        _live(category)
 
 
 def _live(category: str) -> list[dict]:

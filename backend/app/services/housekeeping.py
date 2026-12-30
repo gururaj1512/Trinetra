@@ -1,5 +1,6 @@
-"""Periodic cleanup: idle models, expired media and closed cases."""
+"""Periodic work: idle models, expired media, closed cases, conditions and place lists."""
 
+import itertools
 import logging
 import threading
 import time
@@ -8,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from .. import db, media
 from ..config import get_settings
 from ..vision.worker import worker
-from . import conditions
+from . import conditions, places
 from .lost_found import delete_case_media
 
 logger = logging.getLogger(__name__)
@@ -51,12 +52,14 @@ def _delete_unused_files(max_age: float) -> None:
 
 def _loop() -> None:
     last_clean = last_conditions = float("-inf")
+    categories = itertools.cycle(places.PLACE_FILTERS)
     while not _stop.wait(15):
         try:
             worker.stop_if_idle(get_settings().model_idle_seconds)
             if time.monotonic() - last_conditions > 900:
                 last_conditions = time.monotonic()
                 conditions.refresh_alerts()
+            places.refresh(next(categories))
             if time.monotonic() - last_clean > 3600:
                 last_clean = time.monotonic()
                 clean()
