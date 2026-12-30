@@ -1,56 +1,24 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Prepares Trinetra on one machine. Needs Python 3.11+ and Node 22+. No Docker.
+# Use ./setup.sh --slim to delete the web build tools afterwards (saves about 250 MB).
+set -euo pipefail
+cd "$(dirname "$0")"
 
-# Trinetra Setup Script
-echo "🚀 Setting up Trinetra: The Divine Eye of Mahakumbh"
-echo "=================================================="
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || { echo "Please install Python 3.11 or newer."; exit 1; }
+command -v npm >/dev/null || { echo "Please install Node.js 22 or newer."; exit 1; }
 
-# Check if Docker is installed
-if ! command -v docker &> /dev/null; then
-    echo "❌ Docker is not installed. Please install Docker first."
-    exit 1
-fi
+echo "1/3 Server"
+[ -d server/.venv ] || python3 -m venv server/.venv
+server/.venv/bin/pip install --quiet --no-cache-dir -e server
 
-# Check if Docker Compose is installed
-if ! command -v docker-compose &> /dev/null; then
-    echo "❌ Docker Compose is not installed. Please install Docker Compose first."
-    exit 1
-fi
+echo "2/3 Models"
+server/.venv/bin/python server/scripts/download_models.py
 
-# Create .env file if it doesn't exist
-if [ ! -f .env ]; then
-    echo "📝 Creating .env file from template..."
-    cp .env.example .env
-    echo "⚠️  Please edit .env file with your API keys before running the services."
-fi
+echo "3/3 Web app"
+(cd web && npm ci --no-audit --no-fund --silent && npm run build --silent)
+if [ "${1:-}" = "--slim" ]; then rm -rf web/node_modules; fi
 
-# Build and start all services
-echo "🔨 Building and starting all services..."
-docker-compose up --build -d
-
-# Wait for services to be ready
-echo "⏳ Waiting for services to be ready..."
-sleep 30
-
-# Check service status
-echo "📊 Service Status:"
-echo "=================="
-docker-compose ps
-
-echo ""
-echo "🎉 Setup complete! Services are running:"
-echo "========================================"
-echo "Main Application: http://localhost:3000"
-echo "AI Guided Map: http://localhost:3001"
-echo "Crowd Detection: http://localhost:5000"
-echo "Gun Detection: http://localhost:5001"
-echo "Image Recognition: http://localhost:5002"
-echo "Lost & Found: http://localhost:5003"
-echo "Disaster Prediction Backend: http://localhost:5004"
-echo "Disaster Prediction Frontend: http://localhost:3002"
-echo "User Frontend: http://localhost:3003"
-echo "People Counting: http://localhost:5005"
-echo ""
-echo "📝 Don't forget to:"
-echo "1. Update .env file with your API keys"
-echo "2. Restart services: docker-compose restart"
-echo "3. Check logs: docker-compose logs [service-name]"
+echo
+echo "Ready. Create your admin account:"
+echo "  (cd server && .venv/bin/python -m trinetra.cli create-user you@example.org \"Your Name\" admin)"
+echo "Then start everything with ./start.sh and open http://localhost:8000"
