@@ -1,0 +1,21 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Runtime data: models, database, uploads and face images
+backend/data/
+
+# Web
+node_modules/
+web/dist/
+*.tsbuildinfo
+
+.DS_Store
