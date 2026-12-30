@@ -1,39 +1,13 @@
-import { defineConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
 
-// https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   server: {
     port: 5174,
     strictPort: true,
-    proxy: {
-      '/api': {
-        target: 'http://15.207.12.0:5001',
-        changeOrigin: true,
-        secure: false,
-      },
-      '/crowd-api': {
-        target: 'http://13.235.138.46:5002',
-        changeOrigin: true,
-        secure: false,
-        rewrite: (path) => path.replace(/^\/crowd-api/, '/api/analyze')
-      },
-      '/emergency-api': {
-        target: 'https://image-recognition-gy0r.onrender.com',
-        changeOrigin: true,
-        secure: true,
-        rewrite: (path) => path.replace(/^\/emergency-api/, '/')
-      },
-      '/behavior-api': {
-        target: 'https://gun-detection.onrender.com',
-        changeOrigin: true,
-        secure: true,
-        rewrite: (path) => path.replace(/^\/behavior-api/, '/analyze')
-      }
-    }
+    proxy: { '/api': process.env.TRINETRA_API ?? 'http://127.0.0.1:8000' },
   },
-  optimizeDeps: {
-    include: ['react', 'react-dom'],
-  },
+  test: { include: ['src/**/*.test.ts'] },
 });
