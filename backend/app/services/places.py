@@ -1,7 +1,10 @@
 """Places and walking routes from OpenStreetMap services (ODbL data)."""
 
+import json
 import math
 import re
+from functools import lru_cache
+from pathlib import Path
 
 import httpx
 
@@ -24,13 +27,41 @@ PLACE_FILTERS = {
 CROWD_COST = {"moderate": 1.15, "high": 1.6, "critical": 3.0}
 
 
+@lru_cache
+def _bundled() -> list[dict]:
+    """Places within 6 km of the Sangam from an OpenStreetMap copy of 27 December 2026."""
+    return json.loads((Path(__file__).parents[1] / "data" / "places.json").read_text("utf-8"))
+
+
+def _from_bundle(category: str) -> list[dict]:
+    settings = get_settings()
+    blank = dict.fromkeys(("local_name", "phone", "hours", "religion", "deity", "website", "address"))
+    found = []
+    for index, place in enumerate(_bundled()):
+        distance = distance_km(settings.event_lat, settings.event_lon, place["lat"], place["lon"])
+        if place["category"] == category and distance * 1000 <= RADIUS_M:
+            found.append(blank | place | {
+                "id": f"saved/{index}", "emergency": False, "distance_km": round(distance, 2)})
+    return sorted(found, key=lambda place: place["distance_km"])
+
+
 def nearby(category: str) -> list[dict]:
+    """Places from the live service, or from the bundled copy when the public server is busy."""
+    try:
+        return _live(category)
+    except SourceUnavailable:
+        if found := _from_bundle(category):
+            return found
+        raise
+
+
+def _live(category: str) -> list[dict]:
     settings = get_settings()
     around = f"(around:{RADIUS_M},{settings.event_lat},{settings.event_lon})"
-    query = f"[out:json][timeout:25];nwr{around}{PLACE_FILTERS[category]};out center tags 300;"
+    query = f"[out:json][timeout:18];nwr{around}{PLACE_FILTERS[category]};out center tags 2000;"
     data, _ = fetch(
         "places", settings.overpass_url, {"data": query}, key=f"places:{category}",
-        max_age=7 * 86400, timeout=30,
+        max_age=7 * 86400, timeout=20,
     )
     found, seen = [], set()
     for item in data["elements"]:
