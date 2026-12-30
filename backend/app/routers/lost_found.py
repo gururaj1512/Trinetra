@@ -17,15 +17,17 @@ Text = Annotated[str | None, Form(max_length=500)]
 Short = Annotated[str | None, Form(max_length=120)]
 
 
-async def _read(photo: UploadFile) -> bytes:
-    return await photo.read(media.MAX_IMAGE_BYTES + 1)
+# The photo endpoints are plain functions, so FastAPI runs them on worker threads. Face detection can take
+# seconds, or wait for footage analysis, and must not stop the server from answering everyone else.
+def _read(photo: UploadFile) -> bytes:
+    return photo.file.read(media.MAX_IMAGE_BYTES + 1)
 
 
 @router.post("/photo-check", dependencies=[rate_limit("photo", 40, 300)])
-async def check_photo(photo: Annotated[UploadFile, File()]) -> dict:
+def check_photo(photo: Annotated[UploadFile, File()]) -> dict:
     """Find the faces in a photo so the reporter can pick the right one. Nothing is stored."""
     try:
-        image, faces = service.inspect_photo(await _read(photo))
+        image, faces = service.inspect_photo(_read(photo))
     except service.PhotoError as error:
         raise HTTPException(422, str(error)) from error
     height, width = image.shape[:2]
@@ -37,7 +39,7 @@ async def check_photo(photo: Annotated[UploadFile, File()]) -> dict:
 
 
 @router.post("/cases", status_code=201, dependencies=[rate_limit("report", 10, 600)])
-async def create_case(
+def create_case(
     kind: Annotated[Literal["missing", "found"], Form()],
     photos: Annotated[list[UploadFile], File()],
     consent: Annotated[bool, Form()],
@@ -55,7 +57,7 @@ async def create_case(
         raise HTTPException(422, "Please confirm that the photos may be used for this search")
     if not 1 <= len(photos) <= MAX_PHOTOS:
         raise HTTPException(422, f"Add between 1 and {MAX_PHOTOS} photos")
-    contents = [await _read(photo) for photo in photos]
+    contents = [_read(photo) for photo in photos]
     token, token_hash = new_token()
     stamp = db.now()
     case_id = db.insert(
@@ -212,7 +214,7 @@ def update_case(case_id: int, body: CaseUpdate) -> dict:
 
 
 @router.post("/cases/{case_id}/photos", status_code=201, dependencies=[Admin])
-async def add_photo(
+def add_photo(
     case_id: int, photo: Annotated[UploadFile, File()], face_index: Annotated[int, Form()] = 0
 ) -> dict:
     case = _case_detail(case_id)
@@ -221,7 +223,7 @@ async def add_photo(
     if len(case["photos"]) >= MAX_PHOTOS:
         raise HTTPException(409, f"A report can hold {MAX_PHOTOS} photos")
     try:
-        service.add_photo(case_id, await _read(photo), face_index)
+        service.add_photo(case_id, _read(photo), face_index)
     except service.PhotoError as error:
         raise HTTPException(422, str(error)) from error
     service.compare_reports(case_id)

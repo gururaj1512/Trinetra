@@ -1,11 +1,12 @@
 import json
+import threading
 import time
 
 import httpx
 import pytest
 
 from app import db, media, security
-from app.services import alerts, assistant, conditions, housekeeping
+from app.services import alerts, assistant, conditions, housekeeping, lost_found
 
 
 @pytest.mark.parametrize(("method", "url"), [
@@ -148,7 +149,10 @@ def test_missing_sources_are_reported_not_invented(client):
     result = client.get("/api/conditions").json()
     assert result["score"] is None
     assert all(f["score"] is None and f["reason"] for f in result["factors"])
-    assert client.get("/api/places?category=hospital").status_code == 503
+    assert client.get("/api/places?category=water").status_code == 503  # none in the bundled copy
+    hospitals = client.get("/api/places?category=hospital").json()
+    assert len(hospitals) > 50
+    assert [h["distance_km"] for h in hospitals] == sorted(h["distance_km"] for h in hospitals)
 
 
 def test_stale_answer_is_used_with_its_age(client, monkeypatch):
@@ -231,3 +235,21 @@ def test_interrupted_job_is_resumed(database):
               created_at=db.now())
     jobs.run("j1")
     assert db.row("SELECT status FROM jobs")["status"] == "failed"
+
+
+def test_slow_photo_check_does_not_block_other_visitors(client, photo, monkeypatch):
+    started, answered, answered_in_time = threading.Event(), threading.Event(), []
+
+    def slow(_data):
+        started.set()
+        answered_in_time.append(answered.wait(3))
+        raise lost_found.PhotoError("no face")
+
+    monkeypatch.setattr(lost_found, "inspect_photo", slow)
+    check = threading.Thread(target=lambda: client.post("/api/lost-found/photo-check", files={"photo": photo("aarti")}))
+    check.start()
+    assert started.wait(5)
+    assert client.get("/api/health").status_code == 200
+    answered.set()
+    check.join()
+    assert answered_in_time == [True]
