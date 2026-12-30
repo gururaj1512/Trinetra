@@ -1,0 +1,75 @@
+"""Periodic cleanup: idle models, expired media and closed cases."""
+
+import logging
+import threading
+import time
+from datetime import UTC, datetime, timedelta
+
+from .. import db, media
+from ..config import get_settings
+from ..vision.worker import worker
+from . import conditions
+from .lost_found import delete_case_media
+
+logger = logging.getLogger(__name__)
+_stop = threading.Event()
+_thread: threading.Thread | None = None
+
+
+def _before(**age: float) -> str:
+    return (datetime.now(UTC) - timedelta(**age)).isoformat(timespec="seconds")
+
+
+def clean() -> None:
+    settings = get_settings()
+    cutoff = _before(hours=settings.media_retention_hours)
+    db.execute("DELETE FROM jobs WHERE finished_at < ?", cutoff)
+    db.execute("DELETE FROM alerts WHERE status = 'resolved' AND updated_at < ?", cutoff)
+    db.execute("DELETE FROM readings WHERE created_at < ?", cutoff)
+    db.execute("UPDATE members SET lat = NULL, lon = NULL, accuracy_m = NULL, located_at = NULL "
+               "WHERE located_at < ?", cutoff)
+    db.execute("DELETE FROM sos WHERE status IN ('completed', 'cancelled') AND updated_at < ?", _before(days=30))
+    for case in db.rows("SELECT id FROM cases WHERE closed_at < ? OR (status = 'draft' AND created_at < ?)",
+                        _before(days=settings.closed_case_retention_days), _before(hours=1)):
+        delete_case_media(case["id"])
+        db.execute("DELETE FROM cases WHERE id = ?", case["id"])
+    _delete_unused_files(settings.media_retention_hours * 3600)
+
+
+def _delete_unused_files(max_age: float) -> None:
+    """Remove expired analysis and alert images, and any orphaned face image."""
+    kept = {r["p"] for r in db.rows(
+        "SELECT path AS p FROM case_photos UNION SELECT snapshot FROM sightings UNION SELECT face FROM sightings "
+        "UNION SELECT snapshot FROM alerts"
+    )}
+    root = get_settings().media_dir
+    for path in root.rglob("*.*"):
+        name = path.relative_to(root).as_posix()
+        if name not in kept and time.time() - path.stat().st_mtime > max_age:
+            media.delete_media(name)
+
+
+def _loop() -> None:
+    last_clean = last_conditions = float("-inf")
+    while not _stop.wait(15):
+        try:
+            worker.stop_if_idle(get_settings().model_idle_seconds)
+            if time.monotonic() - last_conditions > 900:
+                last_conditions = time.monotonic()
+                conditions.refresh_alerts()
+            if time.monotonic() - last_clean > 3600:
+                last_clean = time.monotonic()
+                clean()
+        except Exception:
+            logger.exception("housekeeping failed")
+
+
+def start() -> None:
+    global _thread
+    _stop.clear()
+    _thread = threading.Thread(target=_loop, name="housekeeping", daemon=True)
+    _thread.start()
+
+
+def stop() -> None:
+    _stop.set()
