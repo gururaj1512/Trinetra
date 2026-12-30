@@ -46,13 +46,13 @@ export default function Layout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
       <header className="sticky top-0 z-30 border-b border-saffron-100 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center xl:flex-nowrap gap-x-1 px-4 py-2 sm:gap-x-2 sm:px-6">
-          <Link to="/" className="mr-auto flex items-center gap-2 xl:mr-2">
-            <img src={om} alt="" width={36} height={36} />
-            <span className="notranslate font-display text-lg font-semibold text-saffron-800">Trinetra</span>
+          <Link to="/" className="mr-auto flex items-center gap-1.5 sm:gap-2 xl:mr-2">
+            <img src={om} alt="" width={36} height={36} className="size-8 sm:size-9" />
+            <span className="notranslate font-display text-base font-semibold max-[350px]:hidden sm:text-lg text-saffron-800">Trinetra</span>
           </Link>
           <LanguageMenu />
-          <Link to="/sos" className="btn btn-danger xl:order-3"><Siren size={18} aria-hidden /> SOS</Link>
-          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Menu" className="p-2 xl:hidden">
+          <Link to="/sos" className="btn btn-danger px-3 sm:px-4 xl:order-3"><Siren size={18} aria-hidden /> SOS</Link>
+          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Menu" className="py-2 pl-1 sm:px-2 xl:hidden">
             {open ? <X /> : <Menu />}
           </button>
           <nav aria-label="Main" onClick={() => setOpen(false)}
