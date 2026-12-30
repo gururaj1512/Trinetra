@@ -200,6 +200,8 @@ def risk() -> dict:
     known = [f["score"] for f in factors if f["score"] is not None]
     score = max(known, default=None)
     level = next(label for limit, label in RISK_STEPS if score >= limit) if known else None
+    if level == "low" and any(f["score"] is None for f in factors if f["name"] in ("weather", "river")):
+        score = level = None  # "low" without the weather or the river would be a guess
     return {"score": score, "level": level, "factors": factors, "data": sources, "checked_at": db.now()}
 
 

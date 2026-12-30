@@ -155,6 +155,15 @@ def test_missing_sources_are_reported_not_invented(client):
     assert [h["distance_km"] for h in hospitals] == sorted(h["distance_km"] for h in hospitals)
 
 
+def test_risk_is_not_called_low_without_weather_data(client, monkeypatch):
+    calm, flood = {"ratio": 1.0}, {"ratio": 4.0}
+    monkeypatch.setattr(conditions, "earthquakes", lambda: {"events": []})
+    monkeypatch.setattr(conditions, "river", lambda: calm)
+    assert conditions.risk()["level"] is None
+    monkeypatch.setattr(conditions, "river", lambda: flood)
+    assert conditions.risk()["level"] == "high"  # a known danger is still shown
+
+
 def test_stale_answer_is_used_with_its_age(client, monkeypatch):
     payload = {"features": []}
     monkeypatch.setattr(httpx, "get", lambda *a, **k: httpx.Response(200, json=payload, request=httpx.Request("GET", "http://x")))

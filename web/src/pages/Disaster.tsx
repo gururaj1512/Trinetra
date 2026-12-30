@@ -33,7 +33,8 @@ export default function Disaster() {
           <h2 className="text-lg font-semibold">Overall risk</h2><LevelBadge level={data.level} />
           <span className="ml-auto text-sm text-stone-600">Checked {timeAgo(data.checked_at)}</span>
         </div>
-        {data.level && <p className="mt-2 text-stone-700">{ADVICE[data.level]}</p>}
+        <p className="mt-2 text-stone-700">{data.level ? ADVICE[data.level]
+          : 'Weather or river data is missing right now, so an overall level would be a guess. The parts that are known are below.'}</p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {data.factors.map((factor) => {
             const [name, Icon] = NAMES[factor.name as keyof typeof NAMES];
