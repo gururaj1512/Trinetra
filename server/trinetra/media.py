@@ -59,6 +59,10 @@ def save_image(image: np.ndarray, quality: int = 85) -> str:
     return name
 
 
+def encode_jpeg(image: np.ndarray, quality: int = 75) -> bytes:
+    return cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, quality])[1].tobytes()
+
+
 def delete_image(name: str | None) -> None:
     if name:
         (get_settings().media_dir / Path(name).name).unlink(missing_ok=True)

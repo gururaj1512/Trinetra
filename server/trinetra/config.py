@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     max_upload_mb: int = 200
     max_sampled_frames: int = 180
     sample_every_seconds: float = 1.0
+    camera_interval_seconds: int = 10
 
     # Lost and found
     face_match_possible: float = 0.40

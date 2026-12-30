@@ -107,6 +107,26 @@ def test_live_frame(account, fake_models):
     assert len(admin.get(f"/api/zones/{zone['id']}/history").json()) == 1
 
 
+def test_connected_camera_is_checked_and_its_address_stays_private(account, fake_models, video, monkeypatch):
+    admin = account("Boss", "admin")
+    body = {"name": "Gate", "lat": 25, "lon": 81, "camera_url": "rtsp://user:secret@192.0.2.1/1"}
+    zone = admin.post("/api/zones", json=body).json()
+    assert admin.post("/api/zones", json={**body, "name": "B", "camera_url": "file:///etc/passwd"}).status_code == 422
+    assert "secret" not in account("Asha").get("/api/zones").text
+
+    real = cv2.VideoCapture
+    monkeypatch.setattr(monitoring, "NEEDS", dict.fromkeys(monitoring.CHECKS, "people"))
+    monkeypatch.setattr(store, "available", lambda name: True)
+    monkeypatch.setattr(monitoring.cv2, "VideoCapture", lambda url, api, limits: real(str(video)))
+    monitoring.cameras.check_all()
+    assert admin.get("/api/zones").json()[0]["people"] == 6
+    assert admin.get(f"/api/zones/{zone['id']}/picture").headers["content-type"] == "image/jpeg"
+
+    monkeypatch.setattr(monitoring.cv2, "VideoCapture", lambda url, api, limits: real("missing.avi"))
+    monitoring.cameras.check_all()
+    assert admin.get("/api/zones/cameras").json()[0]["camera_error"] == "The camera does not answer."
+
+
 def test_crowd_level_uses_density_when_the_area_is_known():
     assert crowd.crowd_level(50, 0.9, 100)["level"] == "low"
     assert crowd.crowd_level(450, 0.1, 100)["level"] == "critical"

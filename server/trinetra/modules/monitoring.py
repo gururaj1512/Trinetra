@@ -8,7 +8,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+import cv2
+from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
@@ -16,7 +17,7 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..db import Analysis, SeenFace, SessionLocal, Zone, ZoneReading, now
 from ..events import publish
-from ..media import delete_image, read_image, save_image, save_upload
+from ..media import delete_image, encode_jpeg, read_image, save_image, save_upload, shrink
 from ..security import Admin, Db
 from ..vision import crowd, faces, weapons
 from ..vision.models import ModelMissing, store
@@ -29,20 +30,29 @@ log = logging.getLogger(__name__)
 Detail = Literal["fast", "standard", "dense"]
 
 
-class ZoneIn(BaseModel):
+class ZoneBase(BaseModel):
     name: str = Field(min_length=2, max_length=80)
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
     visible_area_m2: float | None = Field(default=None, gt=0, le=1_000_000)
 
 
-class ZoneOut(ZoneIn):
+class ZoneIn(ZoneBase):
+    camera_url: str = Field(default="", max_length=300, pattern=r"^((rtsp|rtsps|http|https)://\S+)?$")
+
+
+class ZoneOut(ZoneBase):
     model_config = ConfigDict(from_attributes=True)
     id: int
     people: int | None
     density: float | None
     level: str | None
     measured_at: datetime | None
+
+
+class ZoneAdminOut(ZoneOut):
+    camera_url: str
+    camera_error: str = ""
 
 
 class Reading(BaseModel):
@@ -160,6 +170,83 @@ class Worker:
 worker = Worker()
 
 
+class CameraWatch:
+    """Takes one frame from each connected camera in turn.
+
+    Cameras are opened only for that moment, so ten cameras need no more memory than one.
+    """
+
+    def __init__(self) -> None:
+        self.stopping = threading.Event()
+        self.thread: threading.Thread | None = None
+        self.errors: dict[int, str] = {}
+        self.pictures: dict[int, bytes] = {}
+
+    def start(self) -> None:
+        self.stopping.clear()
+        self.thread = threading.Thread(target=self._loop, name="cameras", daemon=True)
+        self.thread.start()
+
+    def stop(self) -> None:
+        self.stopping.set()
+
+    def _loop(self) -> None:
+        while not self.stopping.wait(get_settings().camera_interval_seconds):
+            self.check_all()
+
+    def check_all(self) -> None:
+        with SessionLocal() as db:
+            zones = db.query(Zone).filter(Zone.camera_url != "").all()
+            for zone in zones:
+                if self.stopping.is_set():
+                    return
+                try:
+                    self._check(db, zone)
+                    self.errors.pop(zone.id, None)
+                except _CameraSilent:
+                    self.errors[zone.id] = "The camera does not answer."
+                except ModelMissing as error:
+                    self.errors[zone.id] = str(error)
+                except Exception:
+                    log.exception("Camera check failed for zone %s", zone.id)
+                    db.rollback()
+                    self.errors[zone.id] = "Something went wrong while checking this camera."
+
+    def _check(self, db: Session, zone: Zone) -> None:
+        limits = [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 5000, cv2.CAP_PROP_READ_TIMEOUT_MSEC, 5000]
+        camera = cv2.VideoCapture(zone.camera_url, cv2.CAP_FFMPEG, limits)
+        ok, image = camera.read()
+        camera.release()
+        if not ok:
+            raise _CameraSilent
+        image = shrink(image, 1920)
+        checks = [c for c in CHECKS if store.available(NEEDS[c])]
+        result = _check_live(db, image, checks, "standard", zone)
+        self.pictures[zone.id] = encode_jpeg(annotate(image, result))
+
+
+class _CameraSilent(Exception):
+    pass
+
+
+NEEDS = {"crowd": "people", "faces": "face_embedder", "weapons": "weapons"}
+cameras = CameraWatch()
+
+
+def annotate(image, result: dict):
+    """Draw the found people and weapons. Boxes in the result are fractions of the picture."""
+    height, width = image.shape[:2]
+
+    def draw(boxes: list[list[float]], colour: tuple[int, int, int], thickness: int) -> None:
+        for x, y, w, h in boxes:
+            start = (int(x * width), int(y * height))
+            cv2.rectangle(image, start, (int((x + w) * width), int((y + h) * height)), colour, thickness)
+
+    draw(result.get("crowd", {}).get("boxes", []), (60, 200, 60), 2)
+    draw([hit["box"] for hit in result.get("weapons", [])], (40, 40, 230), 4)
+    return shrink(image, 1280)
+
+
 def run_analysis(analysis_id: int) -> None:
     with SessionLocal() as db:
         item = db.get(Analysis, analysis_id)
@@ -245,6 +332,22 @@ def list_zones(db: Db):
     return db.query(Zone).order_by(Zone.name).all()
 
 
+@router.get("/zones/cameras", response_model=list[ZoneAdminOut])
+def list_cameras(_: Admin, db: Db):
+    zones = [ZoneAdminOut.model_validate(z) for z in db.query(Zone).order_by(Zone.name).all()]
+    for zone in zones:
+        zone.camera_error = cameras.errors.get(zone.id, "")
+    return zones
+
+
+@router.get("/zones/{zone_id}/picture")
+def camera_picture(zone_id: int, _: Admin):
+    picture = cameras.pictures.get(zone_id)
+    if picture is None:
+        raise HTTPException(404, "No picture from this camera yet.")
+    return Response(picture, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
 @router.post("/zones", response_model=ZoneOut, status_code=201)
 def add_zone(body: ZoneIn, _: Admin, db: Db):
     if db.query(Zone).filter_by(name=body.name).first():
@@ -268,6 +371,7 @@ def edit_zone(zone_id: int, body: ZoneIn, _: Admin, db: Db):
 def delete_zone(zone_id: int, _: Admin, db: Db):
     db.query(Zone).filter_by(id=zone_id).delete()
     db.commit()
+    cameras.pictures.pop(zone_id, None)
 
 
 @router.get("/zones/{zone_id}/history", response_model=list[Reading])

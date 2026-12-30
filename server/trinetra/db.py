@@ -74,6 +74,7 @@ class Zone(Base):
     lat: Mapped[float]
     lon: Mapped[float]
     visible_area_m2: Mapped[float | None]
+    camera_url: Mapped[str] = mapped_column(String(300), default="")  # may hold a camera password: admins only
     people: Mapped[int | None]
     density: Mapped[float | None]
     level: Mapped[str | None] = mapped_column(String(10))

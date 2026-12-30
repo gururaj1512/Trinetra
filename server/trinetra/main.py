@@ -21,7 +21,9 @@ logging.getLogger("httpx").setLevel(logging.WARNING)  # its request lines contai
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(engine)
     monitoring.worker.start()
+    monitoring.cameras.start()
     yield
+    monitoring.cameras.stop()
     monitoring.worker.stop()
 
 
