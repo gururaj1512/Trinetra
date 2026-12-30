@@ -1,5 +1,7 @@
 """Loads each network on first use and frees it again when idle, to keep memory low."""
 
+import ctypes
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -17,6 +19,9 @@ FILES = {
     "face_detector": "face_detection_yunet_2023mar.onnx",
     "face_embedder": "face_recognition_sface_2021dec.onnx",
 }
+
+
+_libc = ctypes.CDLL(None) if sys.platform != "win32" else None
 
 
 class ModelMissing(RuntimeError):
@@ -49,8 +54,11 @@ class ModelStore:
     def release_idle(self) -> None:
         limit = time.monotonic() - get_settings().model_idle_seconds
         with self.lock:
-            for name in [n for n, (_, used) in self._loaded.items() if used < limit]:
+            idle = [name for name, (_, used) in self._loaded.items() if used < limit]
+            for name in idle:
                 del self._loaded[name]
+        if idle and hasattr(_libc, "malloc_trim"):
+            _libc.malloc_trim(0)  # Linux keeps freed memory otherwise
 
     @property
     def loaded(self) -> list[str]:

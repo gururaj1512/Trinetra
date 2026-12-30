@@ -541,7 +541,7 @@ def _tell_reporter(db: Session, case: Case, match: Match) -> None:
         where = f"Seen at {zone.name if zone else match.source}. Go to the nearest help desk."
     who = case.name or "the person you reported"
     title = f"Good news: we have located {who}" if case.kind == "missing" else f"The family of {who} was found"
-    raise_alert(db, "lost_found", "critical", title, where, link=f"/lost-found/{case.id}", user_id=case.reporter_id)
+    raise_alert(db, "lost_found", "info", title, where, link=f"/lost-found/{case.id}", user_id=case.reporter_id)
 
 
 @router.post("/faces/search", response_model=list[SearchHit])

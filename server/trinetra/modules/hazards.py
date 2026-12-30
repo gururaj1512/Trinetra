@@ -35,7 +35,7 @@ class Hazard(BaseModel):
 
 
 class Outlook(BaseModel):
-    level: Level
+    level: Level | None  # None when nothing is wrong so far but a source is missing
     summary: str
     hazards: list[Hazard]
     unavailable: list[str]
@@ -294,6 +294,8 @@ def outlook(db: Db):
             hazard.advice = ADVICE[hazard.kind]
     hazards.sort(key=lambda h: LEVELS.index(h.level), reverse=True)
     level, summary = combine(hazards)
+    if level == "low" and unavailable:
+        level, summary = None, "Some sources are missing, so an overall level would be a guess."
     return Outlook(
         level=level,
         summary=summary,

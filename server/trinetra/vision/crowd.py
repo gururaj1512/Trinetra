@@ -59,7 +59,7 @@ class Heatmap:
         heat = cv2.GaussianBlur(self.grid, (0, 0), HEAT_WIDTH / 32)
         heat = heat / heat.max() if heat.max() > 0 else heat
         heat = cv2.resize(heat, (image.shape[1], image.shape[0]))
-        colour = cv2.applyColorMap((heat * 255).astype(np.uint8), cv2.COLORMAP_TURBO)
+        colour = cv2.applyColorMap((heat * 255).astype(np.uint8), cv2.COLORMAP_INFERNO)
         alpha = (np.clip(heat * 1.6, 0, 0.65))[..., None]
         return (image * (1 - alpha) + colour * alpha).astype(np.uint8)
 

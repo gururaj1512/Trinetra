@@ -89,6 +89,7 @@ def test_missing_sources_are_named_not_invented(account, services):
     view = account("Asha").get("/api/hazards").json()
     assert view["unavailable"] == ["weather", "river", "earthquakes"]
     assert view["hazards"] == [] and view["current"] is None
+    assert view["level"] is None
 
 
 def test_dense_crowd_in_bad_weather_raises_the_level(account, services, db):
