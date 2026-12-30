@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: { chunkSizeWarningLimit: 1100 }, // the map renderer is one large file, loaded only with a map
   server: {
     port: 5174,
     strictPort: true,

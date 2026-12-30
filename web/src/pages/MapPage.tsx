@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowUpDown, Volume2 } from 'lucide-react';
+import { AlertTriangle, ArrowUpDown, Download, Volume2 } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Polyline } from 'react-leaflet';
@@ -7,7 +7,8 @@ import { PlaceSearch, type Picked } from '../components/PlacePicker';
 import { Card, Empty, Field, Notice, Page } from '../components/ui';
 import { api, type Camp, type Level, type Place, type ZoneCrowd } from '../lib/api';
 import { distance } from '../lib/format';
-import { useAction, useApi, useEvent } from '../lib/hooks';
+import { useAction, useApi, useEvent, useStored } from '../lib/hooks';
+import { saveForOffline } from '../lib/offline';
 import { canSpeak, speak } from '../lib/speech';
 
 const LAYERS: [string, string][] = [
@@ -18,6 +19,7 @@ interface Route {
   distance_m: number; minutes: number; gap_m: number; path: Point[]; crowded: { name: string; level: Level }[];
   steps: { text: string; distance_m: number }[];
 }
+interface SavedTrip { from: Picked; to: Picked; mode: string; routes: Route[] }
 
 export default function MapPage() {
   const event = useEvent();
@@ -34,6 +36,7 @@ export default function MapPage() {
   const places = useApi<Place[]>(show ? `/places?category=${show}` : null);
   const crowd = useApi<{ zones: ZoneCrowd[] }>('/crowd', 60_000);
   const camps = useApi<Camp[]>('/camps');
+  const [lastTrip, setLastTrip] = useStored<SavedTrip | null>('trinetra-last-trip', null);
   const { busy, error, run } = useAction();
   const route = routes?.[chosen];
 
@@ -45,10 +48,20 @@ export default function MapPage() {
   };
   const find = () => from && to && void run(async () => {
     setRoutes(null);
-    setRoutes(await api('/route', { json: {
-      from_lat: from.at[0], from_lon: from.at[1], to_lat: to.at[0], to_lon: to.at[1], mode } }));
+    const found = await api<Route[]>('/route', { json: {
+      from_lat: from.at[0], from_lon: from.at[1], to_lat: to.at[0], to_lon: to.at[1], mode } });
+    setRoutes(found);
     setChosen(0);
+    setLastTrip({ from, to, mode, routes: found });
   });
+  const openLastTrip = () => {
+    if (!lastTrip) return;
+    setFrom(lastTrip.from);
+    setTo(lastTrip.to);
+    setMode(lastTrip.mode);
+    setRoutes(lastTrip.routes);
+    setChosen(0);
+  };
   const layer = (id: string) => setParams(id === show ? {} : { show: id }, { replace: true });
 
   return (
@@ -73,6 +86,7 @@ export default function MapPage() {
                 </select></Field>
               <button type="button" className="btn btn-primary w-full" disabled={!from || !to || busy} onClick={find}>{busy ? 'Finding routes…' : 'Find routes'}</button>
               {error && <Notice kind="error">{error}</Notice>}
+              {lastTrip && !routes && <button type="button" className="btn btn-secondary w-full" onClick={openLastTrip}>Show my last route: {lastTrip.to.name}</button>}
             </div>
           </Card>
           {routes && <Card title="Routes">
@@ -88,6 +102,7 @@ export default function MapPage() {
               {canSpeak && <button type="button" className="btn btn-secondary my-2" onClick={() => speak(route.steps.map((s) => s.text).join('. '), 'en')}><Volume2 size={16} /> Read aloud</button>}
               <ol className="max-h-64 list-decimal space-y-1 overflow-auto pl-6">{route.steps.map((s, i) => <li key={i}>{s.text} {s.distance_m > 0 && <span className="text-stone-600">{distance(s.distance_m)}</span>}</li>)}</ol></details>}
           </Card>}
+          <OfflineCard center={[event.lat, event.lon]} />
         </div>
         <div>
           <div className="mb-3 flex flex-wrap gap-2">{LAYERS.map(([id, name]) => (
@@ -116,5 +131,22 @@ export default function MapPage() {
         </div>
       </div>
     </Page>
+  );
+}
+
+function OfflineCard({ center }: { center: Point }) {
+  const [percent, setPercent] = useState<number | null>(null);
+  const { busy, error, run } = useAction();
+  return (
+    <Card title="Use without a connection">
+      <div className="space-y-3 text-sm">
+        <p>Saves the map for 12 km around the event and the place lists on this device, about 15 MB. Your last route stays too. Finding a new route needs a connection.</p>
+        <button type="button" className="btn btn-secondary w-full" disabled={busy}
+          onClick={() => void run(() => saveForOffline(center, LAYERS.map(([id]) => id), setPercent))}>
+          <Download size={16} aria-hidden /> {percent === null ? 'Save the map' : percent < 100 ? `Saving, ${percent}%` : 'Map saved'}
+        </button>
+        {error && <Notice kind="error">{error}</Notice>}
+      </div>
+    </Card>
   );
 }

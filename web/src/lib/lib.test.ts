@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { errorText } from './api';
 import { matchCommand } from './commands';
 import { clock, distance, niceScale, timeAgo } from './format';
+import { tilesAround } from './tiles';
 
 describe('matchCommand', () => {
   it.each([
@@ -31,4 +32,12 @@ describe('errorText', () => {
     expect(errorText(undefined, 500)).toMatch(/server had a problem/);
     expect(errorText('Wrong role or password', 401)).toBe('Wrong role or password');
   });
+});
+
+it('offline tiles cover the area around a point at every zoom level', () => {
+  const tiles = tilesAround([25.4266, 81.8876], 5);
+  const near = tiles.filter(([z]) => z === 14);
+  expect(tiles[0]).toEqual([0, 0, 0]);
+  expect(near).toContainEqual([14, 11918, 6994]);
+  expect(near.length).toBeLessThan(60);
 });

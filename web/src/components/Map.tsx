@@ -1,7 +1,11 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { CircleMarker, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+
+const BaseMap = lazy(() => import('./BaseMap'));
+// Old phones without WebGL get plain picture tiles, which may not be saved for offline use.
+const canDrawVectors = Boolean(document.createElement('canvas').getContext('webgl2'));
 
 export type Point = [lat: number, lon: number];
 
@@ -56,9 +60,10 @@ export default function Map({ center, zoom = 14, fit = [], onPick, className = '
 }) {
   return (
     <div className={`overflow-hidden rounded-xl border border-stone-200 ${className}`}>
-      <MapContainer center={center} zoom={zoom} className="h-full w-full" zoomAnimation={false}>
-        <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' />
+      <MapContainer center={center} zoom={zoom} className="h-full w-full" maxZoom={19} zoomAnimation={false}>
+        {canDrawVectors ? <Suspense><BaseMap /></Suspense> : (
+          <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' />)}
         <Fit points={fit} />
         {onPick && <Clicks onPick={onPick} />}
         {children}
