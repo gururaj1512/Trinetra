@@ -76,7 +76,8 @@ Families follow the report and see confirmed matches only. They can withdraw it 
 | Same person, different photos | Similarity 61 to 84 of 100 (5 photos of 2 people) |
 | Different people | Similarity 13 or less |
 | Limits | "Possible" from 40, "strong" from 55. A person must confirm every match |
-@@LF@@
+| Checking a photo with 7 faces | 0.04 seconds, 0.26 the first time |
+| Sending a report and comparing it | 0.01 seconds with a handful of open reports |
 
 ### SOS and medical desk
 
@@ -106,14 +107,12 @@ Checked problems that affect walking, water and toilets appear on everybody's ma
 
 Search, tap or use your location. Walking and cycling routes that pass zones with recent high crowding are placed lower.
 Layers show hospitals, pharmacies, police, toilets, water, temples, ghats and stations from OpenStreetMap, medical camps, checked problems,
-yesterday's satellite picture from NASA, and live traffic if a free TomTom key is set.
+yesterday's satellite picture from NASA (often cloudy), and live traffic if a free TomTom key is set.
 
 ![Map with a route](docs/images/map.webp)
 
 "Save the map" keeps 12 km around the event, the place lists and the last route on the device, about 15 MB. They then open without a connection.
 Finding a new route still needs one.
-
-![Satellite layer](docs/images/satellite.webp)
 
 ### Family tracking
 
@@ -200,7 +199,36 @@ The firearm photo in the footage picture is by Evdpnl and the street photo by Ge
 
 ## Performance
 
-@@PERF@@
+Measured on an Apple M4 Mac with 16 GB, on the same computer, one request at a time and with a small demo database.
+
+| Feature | Measured | Median | 95 of 100 within |
+| --- | --- | --- | --- |
+| Home page | HTML from the server | 0.8 ms | 0.9 ms |
+| Control room | Crowd levels | 0.5 ms | 0.5 ms |
+| Conditions | All sources, saved answers | 0.7 ms | 0.8 ms |
+| Map | 133 hospitals, saved answer | 1.1 ms | 1.1 ms |
+| Map | Walking route from the public routing server | 0.7 s | not measured |
+| Problems | List for the control room | 0.9 ms | 1.0 ms |
+| Administration | Overview figures | 1.1 ms | 1.2 ms |
+| Lost & Found | Find and rate the faces in a group photo | 44 ms | not measured |
+| Analyse footage | Count a dense crowd in one photo | 1.3 s | not measured |
+| Analyse footage | All four checks on a 12-second video | 26 s | one run |
+
+| Page load in Chrome, empty cache | Largest content visible | Size without map tiles |
+| --- | --- | --- |
+| Home | 76 ms | 590 KB |
+| Map | 100 ms | 764 KB |
+
+These loads are from the same computer. Over a mobile network the download size decides the time.
+
+| Memory | |
+| --- | --- |
+| Server at start | 56 MB |
+| After browsing | about 100 MB |
+| Highest, during the video with all four checks | 1.2 GB, returned after three quiet minutes |
+| Smallest server that ran every check | 1 GB, tested in Docker on Linux |
+
+The first version needed seven services running at the same time. Several busy cameras make an uploaded video take longer, because they share one vision process.
 
 ## How it fits together
 
@@ -264,7 +292,7 @@ The first version ran seven separate services that did not share data. See [arch
 | Command | Purpose |
 | --- | --- |
 | `scripts/dev.sh --demo` | Server and web page with live updates, and invented records |
-| `scripts/check.sh` | Linters, @@TESTS@@ server tests, 17 web tests and the web build |
+| `scripts/check.sh` | Linters, 117 server tests, 17 web tests and the web build |
 
 GitHub runs the same checks on every pull request.
 
