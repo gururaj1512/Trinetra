@@ -49,7 +49,7 @@ export type Level = 'low' | 'moderate' | 'high' | 'critical';
 export type Role = 'admin' | 'medical';
 
 export interface EventInfo {
-  name: string; lat: number; lon: number; assistant: 'gemini' | 'built-in'; max_upload_mb: number;
+  name: string; lat: number; lon: number; assistant: 'gemini' | 'built-in'; max_upload_mb: number; demo: boolean;
 }
 export interface Zone {
   id: number; name: string; kind: 'crowd' | 'assembly'; lat: number; lon: number; area_m2: number | null;

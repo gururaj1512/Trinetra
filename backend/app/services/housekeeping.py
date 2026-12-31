@@ -30,11 +30,20 @@ def clean() -> None:
     db.execute("UPDATE members SET lat = NULL, lon = NULL, accuracy_m = NULL, located_at = NULL "
                "WHERE located_at < ?", cutoff)
     db.execute("DELETE FROM sos WHERE status IN ('completed', 'cancelled') AND updated_at < ?", _before(days=30))
-    for case in db.rows("SELECT id FROM cases WHERE closed_at < ? OR (status = 'draft' AND created_at < ?)",
-                        _before(days=settings.closed_case_retention_days), _before(hours=1)):
+    _delete_cases("closed_at < ? OR (status = 'draft' AND created_at < ?)",
+                  _before(days=settings.closed_case_retention_days), _before(hours=1))
+    if settings.demo_mode:
+        a_day_ago = _before(days=1)
+        _delete_cases("created_at < ?", a_day_ago)
+        for table in ("sos", "families", "alerts"):
+            db.execute(f"DELETE FROM {table} WHERE created_at < ?", a_day_ago)  # noqa: S608
+    _delete_unused_files(settings.media_retention_hours * 3600)
+
+
+def _delete_cases(condition: str, *values: str) -> None:
+    for case in db.rows(f"SELECT id FROM cases WHERE {condition}", *values):  # noqa: S608
         delete_case_media(case["id"])
         db.execute("DELETE FROM cases WHERE id = ?", case["id"])
-    _delete_unused_files(settings.media_retention_hours * 3600)
 
 
 def _delete_unused_files(max_age: float) -> None:

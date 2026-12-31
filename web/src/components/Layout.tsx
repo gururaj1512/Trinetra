@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import om from '../assets/om.webp';
 import type { Role } from '../lib/api';
 import { matchCommand } from '../lib/commands';
+import { useEvent } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { canListen, listen } from '../lib/speech';
 import Assistant from './Assistant';
@@ -23,6 +24,7 @@ export default function Layout() {
   const [voice, setVoice] = useState<string | null>(null);
   const { role, signOut } = useSession();
   const navigate = useNavigate();
+  const { demo } = useEvent();
   const staff = STAFF.filter(([, , needed]) => role === 'admin' || role === needed);
 
   const command = async () => {
@@ -66,6 +68,12 @@ export default function Layout() {
           </nav>
         </div>
       </header>
+
+      {demo && (
+        <p role="note" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-950">
+          <b>Demonstration only.</b> Nobody answers SOS requests or reports sent here. In danger, call <a href="tel:112" className="font-semibold underline">112</a>.
+          Please use made-up details. Everything you enter is deleted after about a day.
+        </p>)}
 
       <Outlet />
 

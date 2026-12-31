@@ -237,6 +237,28 @@ def test_cleanup_removes_only_expired_files(database, settings):
     assert keep.exists() and new.exists() and not old.exists()
 
 
+def test_demo_deletes_what_visitors_entered_after_a_day(client, settings, monkeypatch):
+    assert client.get("/api/event").json()["demo"] is False
+    path = settings.media_dir / "cases/old.jpg"
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes(b"x")
+    for reference, stamp in (("M-1", "2020-01-01T00:00:00+00:00"), ("M-2", db.now())):
+        case = db.insert("cases", reference=reference, token_hash="x", kind="missing",
+                         created_at=stamp, updated_at=stamp)
+        db.insert("sos", reference=reference, token_hash="x", need="medical", phone="1", lat=1, lon=1, history=[],
+                  created_at=stamp, updated_at=stamp)
+        if reference == "M-1":
+            db.insert("case_photos", case_id=case, path="cases/old.jpg", embedding=b"", quality="good")
+    housekeeping.clean()
+    assert len(db.rows("SELECT id FROM cases")) == len(db.rows("SELECT id FROM sos")) == 2
+    monkeypatch.setattr(settings, "demo_mode", True)
+    housekeeping.clean()
+    assert client.get("/api/event").json()["demo"] is True
+    for table in ("cases", "sos"):
+        assert [r["reference"] for r in db.rows(f"SELECT reference FROM {table}")] == ["M-2"]  # noqa: S608
+    assert not path.exists()
+
+
 def test_interrupted_job_is_resumed(database):
     from app.services import jobs
 

@@ -24,7 +24,7 @@ def event() -> dict:
     settings = get_settings()
     return {"name": settings.event_name, "lat": settings.event_lat, "lon": settings.event_lon,
             "assistant": "gemini" if settings.gemini_api_key else "built-in",
-            "max_upload_mb": settings.max_upload_mb}
+            "max_upload_mb": settings.max_upload_mb, "demo": settings.demo_mode}
 
 
 @router.get("/conditions")

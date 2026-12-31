@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     secure_cookies: bool = False  # set to true when served over HTTPS
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5174"])
 
+    # A public demonstration: shows a notice on every page and deletes what visitors enter after a day.
+    demo_mode: bool = False
+
     # Resource limits. Defaults suit a laptop.
     inference_threads: int = 2
     model_idle_seconds: int = 180

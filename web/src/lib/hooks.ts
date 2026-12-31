@@ -116,6 +116,6 @@ export function useStored<T>(key: string, initial: T) {
 }
 
 export const DEFAULT_EVENT: EventInfo = {
-  name: 'Mahakumbh, Prayagraj', lat: 25.4222, lon: 81.8923, assistant: 'built-in', max_upload_mb: 100,
+  name: 'Mahakumbh, Prayagraj', lat: 25.4222, lon: 81.8923, assistant: 'built-in', max_upload_mb: 100, demo: false,
 };
 export const useEvent = () => useApi<EventInfo>('/event').data ?? DEFAULT_EVENT;
