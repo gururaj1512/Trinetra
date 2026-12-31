@@ -1,4 +1,4 @@
-import { Ambulance, Check, Hospital, PhoneCall, Tent } from 'lucide-react';
+import { Ambulance, ArrowRight, Check, Hospital, PhoneCall, Stethoscope, Tent } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PlacePicker, { type Picked } from '../components/forms/PlacePicker';
@@ -32,6 +32,8 @@ export default function SosPage() {
       <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-5">{NUMBERS.map(([number, name], i) => (
         <a key={number} href={`tel:${number}`} className={cn('flex items-center gap-3 rounded-2xl p-3.5', i === 0 ? 'bg-danger text-white max-sm:col-span-2 dark:text-[#2a0507]' : 'border border-line bg-surface hover:border-brand')}>
           <PhoneCall size={19} aria-hidden /><span><b className="block font-display text-2xl leading-none">{number}</b><span className="text-sm">{name}</span></span></a>))}</div>
+      <Link to="/doctor" className="mb-6 flex items-center gap-4 rounded-2xl bg-brand p-4 text-on-brand hover:bg-brand-strong"><Stethoscope size={26} className="shrink-0" aria-hidden />
+        <span className="flex-1"><b className="block font-display text-xl leading-tight">Video call with a doctor</b><span className="text-sm">Show what is wrong and hear what to do until help arrives.</span></span><ArrowRight size={20} aria-hidden /></Link>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.15fr_1fr]">
         {!ready || (user && mine.loading) ? <Card><Loading /></Card> : shown ? <Track key={shown.reference} saved={shown} clear={start} /> : <Request onSent={sent} />}
         <Card title="Medical help near the event" icon={Hospital}>

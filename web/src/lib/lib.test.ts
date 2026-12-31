@@ -39,7 +39,7 @@ describe('errorText', () => {
 it('the staff menu holds only what the role may open', () => {
   const menu = (permissions: string[]) => workGroups({ role: 'volunteer', permissions } as unknown as User)
     .flatMap((group) => group.items.map((item) => item.to));
-  expect(menu(['cases.view', 'incidents.work'])).toEqual(['/lost-found?tab=review', '/incidents']);
+  expect(menu(['cases.view', 'incidents.work'])).toEqual(['/lost-found?tab=review', '/incidents', '/doctor']);
   expect(menu([])).toEqual([]);
   expect(workGroups(null)).toEqual([]);
 });

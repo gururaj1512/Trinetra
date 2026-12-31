@@ -11,6 +11,7 @@ import { HOME, isStaff, MINE, PUBLIC_ITEMS, workGroups, type NavGroup, type NavI
 import { useSession } from '../../lib/session';
 import { canListen, listen } from '../../lib/speech';
 import { useTheme } from '../../lib/theme';
+import TeamCalls from '../calls/TeamCalls';
 import { Avatar, Button, Drawer, Loading, Menu, MenuItem, MenuLabel, MenuLine } from '../ui';
 import AnnouncementBar from './Announcements';
 import Assistant from './Assistant';
@@ -51,7 +52,7 @@ export default function Layout() {
   useEffect(() => { const timer = window.setTimeout(() => setWaited(true), 500); return () => window.clearTimeout(timer); }, []);
   const steady = waited || Boolean(announcements.data ?? announcements.error);
   const work = workGroups(user);
-  const groups: NavGroup[] = [...work, { title: staff ? 'What pilgrims see' : 'Explore', items: [HOME, ...PUBLIC_ITEMS] }, ...(user ? [{ title: 'You', items: [MINE] }] : [])];
+  const groups: NavGroup[] = [...work, { title: staff ? 'What pilgrims see' : 'Explore', items: [HOME, ...PUBLIC_ITEMS.filter(({ to }) => !work.some((g) => g.items.some((item) => item.to === to)))] }, ...(user ? [{ title: 'You', items: [MINE] }] : [])];
   const quick: NavItem[] = staff ? work.flatMap((g) => g.items).slice(0, 3) : [HOME, PUBLIC_ITEMS[1], PUBLIC_ITEMS[0]];
 
   const command = async () => {
@@ -68,7 +69,7 @@ export default function Layout() {
   };
 
   return (
-    <>
+    <TeamCalls>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3">Skip to content</a>
       <header className="sticky top-0 z-30 border-b border-line bg-surface">
         <div className={cn('mx-auto flex items-center gap-1 px-3 py-2 sm:px-6', !staff && 'max-w-7xl lg:px-8')}>
@@ -138,5 +139,5 @@ export default function Layout() {
               {voice} <button type="button" onClick={() => setVoice(null)} aria-label="Dismiss"><X size={16} /></button>
             </p>)}
         </div>)}
-    </>);
+    </TeamCalls>);
 }

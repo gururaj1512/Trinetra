@@ -13,7 +13,7 @@ interface Figures {
   days: { date: string; cases: number; sos: number; incidents: number }[];
 }
 const SERIES = [['cases', 'People reported', 'Lost and found reports per day'], ['sos', 'SOS requests', 'SOS requests per day'], ['incidents', 'Problems reported', 'Problem reports per day']] as const;
-const EXPORTS = [['cases', 'Lost and found'], ['sos', 'SOS requests'], ['incidents', 'Problems']];
+const EXPORTS = [['cases', 'Lost and found'], ['sos', 'SOS requests'], ['calls', 'Video calls'], ['incidents', 'Problems']];
 
 export default function Overview() {
   const { can } = useSession();

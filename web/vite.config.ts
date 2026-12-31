@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     port: 5174,
     strictPort: true,
-    proxy: { '/api': process.env.TRINETRA_API ?? 'http://127.0.0.1:8000' },
+    proxy: { '/api': { target: process.env.TRINETRA_API ?? 'http://127.0.0.1:8000', ws: true } }, // ws: video calls ring over it
   },
   test: { include: ['src/**/*.test.ts'] },
 });

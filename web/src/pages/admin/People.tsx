@@ -12,7 +12,7 @@ const ROLES = Object.entries(ROLE_NAMES) as [Role, string][];
 const PERMISSION_TEXT: Record<Permission, string> = {
   'cases.view': 'See lost and found reports', 'cases.review': 'Decide on matches, see contacts', 'footage.use': 'Cameras and footage',
   'alerts.view': 'See alerts', 'alerts.manage': 'Handle alerts', 'zones.manage': 'Edit zones', 'sos.view': 'See SOS requests',
-  'sos.manage': 'Answer SOS, send ambulances', 'camps.manage': 'Manage medical camps', 'incidents.work': 'Take and solve problems',
+  'sos.manage': 'Answer SOS, send ambulances', 'camps.manage': 'Manage medical camps', 'calls.answer': 'Answer emergency video calls', 'incidents.work': 'Take and solve problems',
   'incidents.manage': 'Check and assign problems', 'announcements.manage': 'Publish announcements', 'overview.view': 'See event figures',
   'exports.create': 'Export figures', 'users.manage': 'Manage accounts', 'audit.view': 'Read the activity log', 'system.view': 'See system status',
 };
