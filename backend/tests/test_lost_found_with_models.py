@@ -60,6 +60,7 @@ def test_withdrawing_deletes_face_data(admin, photo, database, settings):
     path = database.row("SELECT path FROM case_photos")["path"]
     assert media.media_path(path)
     url = f"/api/lost-found/track/{created['reference']}"
+    admin.delete("/api/session")  # signed in, the reporter would not need the code
     assert admin.delete(url, headers={"X-Case-Token": "wrong"}).status_code == 404
     assert admin.delete(url, headers={"X-Case-Token": created["token"]}).status_code == 200
     assert database.rows("SELECT * FROM case_photos") == []
