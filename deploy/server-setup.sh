@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Turn a new Ubuntu 24.04 server into a public Trinetra demonstration with HTTPS.
-# Paste this file into the "cloud-init script" box when creating the server, or run it there with sudo.
+# Give this file to the cloud provider as the initialization (cloud-init) script, or run it on the server with sudo.
+# Steps for Oracle Cloud: docs/deployment.md
 # Progress: sudo tail -f /var/log/cloud-init-output.log
 set -euo pipefail
 
