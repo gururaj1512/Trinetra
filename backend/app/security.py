@@ -1,63 +1,99 @@
-"""Staff sessions, per-record access tokens and simple rate limits."""
+"""Passwords, sessions, permission checks, per-record access codes and simple rate limits."""
 
 import hashlib
 import hmac
 import secrets
 import time
 from collections import defaultdict, deque
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import Cookie, Depends, HTTPException, Request
+from fastapi import Cookie, Depends, HTTPException, Request, Response
 
+from . import db
 from .config import get_settings
+from .permissions import ROLE_PERMISSIONS, Permission, allows
 
 COOKIE = "trinetra_session"
-_fallback_key = secrets.token_hex(32)
+_SCRYPT = {"n": 2**14, "r": 8, "p": 1, "maxmem": 64 * 1024 * 1024}
 
 
-def _sign(payload: str) -> str:
-    # Without a configured key, sessions simply end when the server restarts.
-    key = get_settings().secret_key or _fallback_key
-    return hmac.new(key.encode(), payload.encode(), hashlib.sha256).hexdigest()
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    return f"{salt.hex()}:{hashlib.scrypt(password.encode(), salt=salt, **_SCRYPT).hex()}"
 
 
-def create_session(role: str) -> str:
-    payload = f"{role}.{int(time.time()) + get_settings().session_hours * 3600}"
-    return f"{payload}.{_sign(payload)}"
+_NOBODY = hash_password(secrets.token_hex(16))
 
 
-def read_session(value: str | None) -> str | None:
-    if not value or value.count(".") != 2:
-        return None
-    role, expires, signature = value.split(".")
-    if not hmac.compare_digest(signature, _sign(f"{role}.{expires}")):
-        return None
-    return role if int(expires) > time.time() else None
+def password_matches(password: str, stored: str | None) -> bool:
+    """Takes the same time for an unknown account, so answers do not reveal who is registered."""
+    salt, digest = (stored or _NOBODY).split(":")
+    actual = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), **_SCRYPT).hex()
+    return hmac.compare_digest(actual, digest) and stored is not None
 
 
-def check_password(role: str, password: str) -> bool:
+def start_session(user_id: int, response: Response) -> None:
     settings = get_settings()
-    expected = {"admin": settings.admin_password, "medical": settings.medical_password}.get(role)
-    return bool(expected) and hmac.compare_digest(password.encode(), expected.encode())
+    token = secrets.token_urlsafe(32)
+    now = datetime.now(UTC)
+    db.insert(
+        "sessions", token_hash=hash_token(token), user_id=user_id, created_at=db.now(),
+        expires_at=(now + timedelta(hours=settings.session_hours)).isoformat(timespec="seconds"),
+    )
+    response.set_cookie(
+        COOKIE, token, max_age=settings.session_hours * 3600,
+        httponly=True, samesite="strict", secure=settings.secure_cookies,
+    )
 
 
-def current_role(trinetra_session: Annotated[str | None, Cookie()] = None) -> str | None:
-    return read_session(trinetra_session)
+def end_session(token: str | None, response: Response) -> None:
+    if token:
+        db.execute("DELETE FROM sessions WHERE token_hash = ?", hash_token(token))
+    response.delete_cookie(COOKIE)
 
 
-def require(*roles: str):
-    def dependency(role: Annotated[str | None, Depends(current_role)]) -> str:
-        if role is None:
-            raise HTTPException(401, "Staff sign-in required")
-        if role not in roles:
-            raise HTTPException(403, "Your staff role cannot do this")
-        return role
+def end_all_sessions(user_id: int, keep: str | None = None) -> None:
+    db.execute("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?", user_id, hash_token(keep) if keep else "")
+
+
+SessionCookie = Annotated[str | None, Cookie(alias=COOKIE)]
+
+
+def current_user(token: SessionCookie = None) -> dict | None:
+    if not token:
+        return None
+    return db.row(
+        "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id "
+        "WHERE s.token_hash = ? AND s.expires_at > ? AND u.is_active = 1", hash_token(token), db.now(),
+    )
+
+
+def signed_in(user: Annotated[dict | None, Depends(current_user)]) -> dict:
+    if user is None:
+        raise HTTPException(401, "Please sign in first")
+    return user
+
+
+MaybeUser = Annotated[dict | None, Depends(current_user)]
+SignedIn = Annotated[dict, Depends(signed_in)]
+
+
+def require(permission: Permission):
+    """A dependency that lets a request through only if the person's role has this permission."""
+
+    def dependency(user: SignedIn) -> dict:
+        if user["must_change_password"]:
+            raise HTTPException(403, "Please choose your own password first")
+        if not allows(user["role"], permission):
+            raise HTTPException(403, "Your role cannot do this")
+        return user
 
     return Depends(dependency)
 
 
-Admin = require("admin")
-Medical = require("admin", "medical")
+def permissions_of(user: dict) -> list[str]:
+    return sorted(ROLE_PERMISSIONS[user["role"]])
 
 
 def new_token() -> tuple[str, str]:
@@ -74,6 +110,13 @@ def token_matches(token: str | None, stored_hash: str) -> bool:
     return bool(token) and hmac.compare_digest(hash_token(token), stored_hash)
 
 
+def owns(record: dict | None, token: str | None, user: dict | None) -> bool:
+    """A record belongs to whoever holds its private code, and to the account that created it."""
+    if record is None:
+        return False
+    return token_matches(token, record["token_hash"]) or (user is not None and record["user_id"] == user["id"])
+
+
 def new_reference(prefix: str) -> str:
     alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"  # no characters that look alike
     return f"{prefix}-" + "".join(secrets.choice(alphabet) for _ in range(6))
@@ -82,16 +125,19 @@ def new_reference(prefix: str) -> str:
 _hits: dict[str, deque[float]] = defaultdict(deque)
 
 
+def check_rate(key: str, limit: int, seconds: int) -> None:
+    hits, cutoff = _hits[key], time.monotonic() - seconds
+    while hits and hits[0] < cutoff:
+        hits.popleft()
+    if len(hits) >= limit:
+        raise HTTPException(429, "Too many requests. Please wait a moment and try again.")
+    hits.append(time.monotonic())
+
+
 def rate_limit(name: str, limit: int, seconds: int):
     """Limit calls per client address. State is in memory, so it suits one process."""
 
     def dependency(request: Request) -> None:
-        client = request.client.host if request.client else "unknown"
-        hits, cutoff = _hits[f"{name}:{client}"], time.monotonic() - seconds
-        while hits and hits[0] < cutoff:
-            hits.popleft()
-        if len(hits) >= limit:
-            raise HTTPException(429, "Too many requests. Please wait a moment and try again.")
-        hits.append(time.monotonic())
+        check_rate(f"{name}:{request.client.host if request.client else 'unknown'}", limit, seconds)
 
     return Depends(dependency)

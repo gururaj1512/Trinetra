@@ -28,9 +28,7 @@ def pytest_collection_modifyitems(items):
 @pytest.fixture
 def settings(tmp_path, monkeypatch):
     monkeypatch.setenv("TRINETRA_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("TRINETRA_SECRET_KEY", "test-key")
     monkeypatch.setenv("TRINETRA_ADMIN_PASSWORD", "admin-test")
-    monkeypatch.setenv("TRINETRA_MEDICAL_PASSWORD", "medical-test")
     monkeypatch.setenv("TRINETRA_GEMINI_API_KEY", "")
     config.get_settings.cache_clear()
     current = config.get_settings()
@@ -75,6 +73,7 @@ def client(database, monkeypatch):
         monkeypatch.setattr(module, "stop", lambda: None)
     security._hits.clear()
     http_cache._failures.clear()
+    http_cache._status.clear()
     importlib.invalidate_caches()
     with TestClient(app) as test_client:
         yield test_client
@@ -82,8 +81,21 @@ def client(database, monkeypatch):
 
 @pytest.fixture
 def admin(client):
-    assert client.post("/api/session", json={"role": "admin", "password": "admin-test"}).status_code == 200
+    sign_in(client, "admin")
     return client
+
+
+def sign_in(client, role: str) -> dict:
+    """Sign in as a role, creating the account the first time."""
+    from app import db
+    from app.services import accounts
+
+    email = {"admin": "admin@trinetra.local"}.get(role, f"{role}@test.example")
+    if not db.row("SELECT 1 FROM users WHERE email = ?", email):
+        accounts.create(role.capitalize(), email, f"{role}-test", role)
+    answer = client.post("/api/session", json={"email": email, "password": f"{role}-test"})
+    assert answer.status_code == 200, answer.text
+    return answer.json()["user"]
 
 
 @pytest.fixture

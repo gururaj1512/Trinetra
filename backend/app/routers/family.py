@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import db
-from ..security import hash_token, new_reference, new_token, rate_limit
+from ..security import MaybeUser, hash_token, new_reference, new_token, rate_limit
 from ..services.conditions import distance_km
 
 router = APIRouter(prefix="/api/family", tags=["family"])
@@ -24,10 +24,11 @@ class Create(Join):
     alert_distance_m: int = Field(500, ge=100, le=10000)
 
 
-def current_member(x_member_token: Annotated[str | None, Header()] = None) -> dict:
-    member = x_member_token and db.row(
-        "SELECT * FROM members WHERE token_hash = ?", hash_token(x_member_token)
-    )
+def current_member(user: MaybeUser, x_member_token: Annotated[str | None, Header()] = None) -> dict:
+    """Found by the code kept on this device, or by the account on any device."""
+    member = x_member_token and db.row("SELECT * FROM members WHERE token_hash = ?", hash_token(x_member_token))
+    if not member and user:
+        member = db.row("SELECT * FROM members WHERE user_id = ? ORDER BY id DESC", user["id"])
     if not member:
         raise HTTPException(401, "Join a family group first")
     return member
@@ -36,32 +37,32 @@ def current_member(x_member_token: Annotated[str | None, Header()] = None) -> di
 Member = Annotated[dict, Depends(current_member)]
 
 
-def _add(family_id: int, body: Join) -> str:
+def _add(family_id: int, body: Join, user: dict | None) -> str:
     token, token_hash = new_token()
     db.insert("members", family_id=family_id, name=body.member_name, phone=body.phone,
-              token_hash=token_hash, joined_at=db.now())
+              token_hash=token_hash, user_id=user["id"] if user else None, joined_at=db.now())
     return token
 
 
 @router.post("", status_code=201, dependencies=[rate_limit("family", 10, 600)])
-def create(body: Create) -> dict:
+def create(body: Create, user: MaybeUser) -> dict:
     code = new_reference("FAM")
     with db.transaction():
         family_id = db.insert("families", code=code, name=body.family_name,
                               alert_distance_m=body.alert_distance_m, created_at=db.now())
-        token = _add(family_id, body)
+        token = _add(family_id, body, user)
     return {"code": code, "token": token}
 
 
 # The low limit matters: the code is all that protects a group's locations.
 @router.post("/{code}/join", status_code=201, dependencies=[rate_limit("family", 10, 600)])
-def join(code: str, body: Join) -> dict:
+def join(code: str, body: Join, user: MaybeUser) -> dict:
     family = db.row("SELECT id, code FROM families WHERE code = ?", code.strip().upper())
     if family is None:
         raise HTTPException(404, "No family group has this code")
     if db.row("SELECT COUNT(*) AS n FROM members WHERE family_id = ?", family["id"])["n"] >= 30:
         raise HTTPException(409, "This group is full")
-    return {"code": family["code"], "token": _add(family["id"], body)}
+    return {"code": family["code"], "token": _add(family["id"], body, user)}
 
 
 @router.get("")

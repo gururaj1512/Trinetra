@@ -11,6 +11,39 @@ from typing import Any
 from .config import get_settings
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE COLLATE NOCASE, phone TEXT,
+    password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'pilgrim',
+    is_active INTEGER NOT NULL DEFAULT 1, must_change_password INTEGER NOT NULL DEFAULT 0,
+    emergency_name TEXT, emergency_phone TEXT, medical_notes TEXT,
+    announcements_seen_at TEXT, created_at TEXT NOT NULL, last_login_at TEXT
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL, expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL, body TEXT, link TEXT, read_at TEXT, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS notifications_user ON notifications(user_id, id);
+CREATE TABLE IF NOT EXISTS announcements (
+    id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT, severity TEXT NOT NULL DEFAULT 'info',
+    audience TEXT NOT NULL DEFAULT 'everyone', author TEXT NOT NULL,
+    created_at TEXT NOT NULL, expires_at TEXT
+);
+CREATE TABLE IF NOT EXISTS incidents (
+    id INTEGER PRIMARY KEY, reference TEXT NOT NULL UNIQUE, token_hash TEXT NOT NULL,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    kind TEXT NOT NULL, description TEXT NOT NULL, place TEXT, lat REAL NOT NULL, lon REAL NOT NULL,
+    photo TEXT, phone TEXT, status TEXT NOT NULL DEFAULT 'new', priority TEXT NOT NULL DEFAULT 'normal',
+    assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    history TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS audit (
+    id INTEGER PRIMARY KEY, user_id INTEGER, person TEXT NOT NULL, role TEXT NOT NULL,
+    action TEXT NOT NULL, target TEXT, detail TEXT, created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS zones (
     id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, kind TEXT NOT NULL DEFAULT 'crowd',
     lat REAL NOT NULL, lon REAL NOT NULL, area_m2 REAL
@@ -85,6 +118,10 @@ CREATE TABLE IF NOT EXISTS members (
     name TEXT NOT NULL, phone TEXT, token_hash TEXT NOT NULL,
     lat REAL, lon REAL, accuracy_m REAL, located_at TEXT, joined_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS warnings (
+    identifier TEXT PRIMARY KEY, event TEXT, severity TEXT, certainty TEXT, headline TEXT, headline_hi TEXT,
+    instruction TEXT, sender TEXT, effective TEXT, expires TEXT, applies INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, stored_at REAL NOT NULL);
 """
 
@@ -109,8 +146,23 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
     return _local.connection
 
 
+# Columns added after the first release. SQLite has no "add column if not exists".
+ADDED_COLUMNS = {
+    "cases": ["user_id INTEGER REFERENCES users(id) ON DELETE SET NULL"],
+    "sos": ["user_id INTEGER REFERENCES users(id) ON DELETE SET NULL"],
+    "members": ["user_id INTEGER REFERENCES users(id) ON DELETE SET NULL"],
+    "sightings": ["note TEXT", "reported_by TEXT"],
+}
+
+
 def init_db() -> None:
-    connect().executescript(SCHEMA)
+    connection = connect()
+    connection.executescript(SCHEMA)
+    for table, columns in ADDED_COLUMNS.items():
+        known = {r["name"] for r in connection.execute(f"PRAGMA table_info({table})")}
+        for column in columns:
+            if column.split()[0] not in known:
+                connection.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
 
 
 def _decode(row: sqlite3.Row) -> dict[str, Any]:
