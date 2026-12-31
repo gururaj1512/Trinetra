@@ -1,4 +1,4 @@
-"""Create .env with random staff passwords. Extra NAME=value arguments replace or add settings."""
+"""Create .env with a random administrator password. Extra NAME=value arguments replace or add settings."""
 
 import os
 import secrets
@@ -6,8 +6,7 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
-values = {f"TRINETRA_{name}": secrets.token_urlsafe(size)
-          for name, size in (("SECRET_KEY", 32), ("ADMIN_PASSWORD", 9), ("MEDICAL_PASSWORD", 9))}
+values = {"TRINETRA_ADMIN_PASSWORD": secrets.token_urlsafe(12)}
 values |= dict(argument.split("=", 1) for argument in sys.argv[1:])
 
 lines = (root / ".env.example").read_text().splitlines()
