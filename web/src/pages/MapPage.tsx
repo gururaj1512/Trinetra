@@ -1,14 +1,14 @@
 import { AlertTriangle, ArrowUpDown, Download, Volume2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Polyline } from 'react-leaflet';
 import Map, { Dot, LEVEL_COLORS, Pin, type Point } from '../components/Map';
 import { PlaceSearch, type Picked } from '../components/PlacePicker';
 import { Card, Empty, Field, Notice, Page } from '../components/ui';
 import { api, type Camp, type Level, type Place, type ZoneCrowd } from '../lib/api';
-import { distance } from '../lib/format';
+import { dateTime, distance } from '../lib/format';
 import { useAction, useApi, useEvent, useStored } from '../lib/hooks';
-import { saveForOffline } from '../lib/offline';
+import { savedMapDate, saveForOffline } from '../lib/offline';
 import { canSpeak, speak } from '../lib/speech';
 
 const LAYERS: [string, string][] = [
@@ -125,7 +125,7 @@ export default function MapPage() {
           <div className="mt-3 space-y-2 text-sm">
             {places.loading && <p className="text-stone-600">Loading places…</p>}
             {places.error && <Notice kind="error">{places.error}</Notice>}
-            {places.data?.length === 0 && <Empty>None are listed near the event.</Empty>}
+            {places.data?.length === 0 && <Empty>No places of this kind are mapped near the event yet. There may still be some, so ask staff or volunteers on site.</Empty>}
             <p className="text-xs text-stone-600">Crowd colours come from cameras in the past 30 minutes. Live traffic is not available, and a road may be closed for the event. Check phone numbers and hours before relying on them.</p>
           </div>
         </div>
@@ -135,16 +135,22 @@ export default function MapPage() {
 }
 
 function OfflineCard({ center }: { center: Point }) {
-  const [percent, setPercent] = useState<number | null>(null);
+  const [percent, setPercent] = useState(0);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
   const { busy, error, run } = useAction();
+  useEffect(() => { savedMapDate().then(setSavedAt, () => null); }, []);
+  const save = () => run(async () => {
+    setPercent(0);
+    setSavedAt(await saveForOffline(center, LAYERS.map(([id]) => id), setPercent));
+  });
   return (
     <Card title="Use without a connection">
       <div className="space-y-3 text-sm">
         <p>Saves the map for 12 km around the event and the place lists on this device, about 15 MB. Your last route stays too. Finding a new route needs a connection.</p>
-        <button type="button" className="btn btn-secondary w-full" disabled={busy}
-          onClick={() => void run(() => saveForOffline(center, LAYERS.map(([id]) => id), setPercent))}>
-          <Download size={16} aria-hidden /> {percent === null ? 'Save the map' : percent < 100 ? `Saving, ${percent}%` : 'Map saved'}
+        <button type="button" className="btn btn-secondary w-full" disabled={busy} onClick={() => void save()}>
+          <Download size={16} aria-hidden /> {busy ? `Saving, ${percent}%` : savedAt ? 'Update the saved map' : 'Save the map'}
         </button>
+        {savedAt && !busy && !error && <Notice kind="success">Map saved on this device on {dateTime(savedAt)}.</Notice>}
         {error && <Notice kind="error">{error}</Notice>}
       </div>
     </Card>

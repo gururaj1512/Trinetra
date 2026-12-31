@@ -3,6 +3,8 @@ import { tilesAround } from './tiles';
 
 export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 export const MAP_CREDIT = '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const MAP_CACHE = 'trinetra-map-v2'; // the same name as in public/sw.js
+const SAVED_NOTE = '/saved-map';
 
 interface Style {
   sources: Record<string, { url?: string; type: string }>;
@@ -50,11 +52,25 @@ export async function saveForOffline(centre: Point, categories: string[], onProg
   ];
   const queue = [...files];
   let done = 0;
+  let missed = 0;
   const work = async () => {
     for (let url = queue.pop(); url; url = queue.pop()) {
-      await fetch(url).catch(() => null); // one missing file does not spoil the rest
+      // "reload" makes the service worker replace what it saved before.
+      const reply = await fetch(url, { cache: 'reload' }).catch(() => null);
+      if (!reply?.ok) missed++; // one missing file does not spoil the rest
       onProgress(Math.round((++done / files.length) * 100));
     }
   };
   await Promise.all(Array.from({ length: 6 }, work));
+  if (missed > files.length / 20) throw new Error('Parts of the map could not be saved. Please try again.');
+  const date = new Date().toISOString();
+  await (await caches.open(MAP_CACHE)).put(SAVED_NOTE, new Response(date));
+  return date;
+}
+
+/** When the map was saved, or null. Kept with the map files, so it disappears if the browser clears them. */
+export async function savedMapDate(): Promise<string | null> {
+  if (!('caches' in window)) return null;
+  const note = await (await caches.open(MAP_CACHE)).match(SAVED_NOTE);
+  return note ? note.text() : null;
 }
