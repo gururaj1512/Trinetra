@@ -30,6 +30,7 @@ def clean() -> None:
     db.execute("UPDATE members SET lat = NULL, lon = NULL, accuracy_m = NULL, located_at = NULL "
                "WHERE located_at < ?", cutoff)
     db.execute("DELETE FROM sos WHERE status IN ('completed', 'cancelled') AND updated_at < ?", _before(days=30))
+    db.execute("DELETE FROM calls WHERE ended_at < ?", _before(days=30))
     db.execute("DELETE FROM sessions WHERE expires_at < ?", db.now())
     db.execute("DELETE FROM audit WHERE created_at < ?", _before(days=90))
     db.execute("DELETE FROM notifications WHERE created_at < ?", _before(days=notifications.KEEP_DAYS))
@@ -41,7 +42,7 @@ def clean() -> None:
     if settings.demo_mode:
         a_day_ago = _before(days=1)
         _delete_cases("created_at < ?", a_day_ago)
-        for table in ("sos", "families", "alerts", "incidents", "notifications"):
+        for table in ("sos", "calls", "families", "alerts", "incidents", "notifications"):
             db.execute(f"DELETE FROM {table} WHERE created_at < ?", a_day_ago)  # noqa: S608
         db.execute("DELETE FROM users WHERE role = 'pilgrim' AND created_at < ?", a_day_ago)
     _delete_unused_files(settings.media_retention_hours * 3600)

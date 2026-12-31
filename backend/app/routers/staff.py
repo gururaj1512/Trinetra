@@ -14,7 +14,7 @@ from ..services.notifications import log
 
 router = APIRouter(prefix="/api", tags=["staff"])
 Zones = Annotated[dict, require("zones.manage")]
-MEDICAL_KINDS = ("sos", "crowd", "weather", "air", "river", "earthquake", "warnings")
+MEDICAL_KINDS = ("sos", "call", "crowd", "weather", "air", "river", "earthquake", "warnings")
 MEDIA_PERMISSIONS: dict[str, Permission] = {
     "cases": "cases.view", "sightings": "cases.review", "analysis": "footage.use", "alerts": "alerts.view",
     "incidents": "incidents.work",

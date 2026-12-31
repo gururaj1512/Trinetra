@@ -7,6 +7,7 @@ from .. import db
 from ..config import get_settings
 from ..permissions import Role
 from ..security import hash_password, permissions_of
+from . import calls
 
 MIN_PASSWORD = 8
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -57,4 +58,5 @@ def view(user: dict) -> dict:
               "created_at")
     return {k: user[k] for k in fields} | {
         "must_change_password": bool(user["must_change_password"]), "permissions": permissions_of(user),
+        "on_duty": calls.is_on_duty(user),
     }

@@ -177,12 +177,15 @@ EXPORTS = {
              "WHERE status != 'draft' ORDER BY id",
     "sos": "SELECT reference, need, people, status, ambulance, eta_minutes, created_at, updated_at "
            "FROM sos ORDER BY id",
+    "calls": "SELECT reference, reason, caller_role, status, ended_by, sos_reference, created_at, answered_at, "
+             "ended_at FROM calls ORDER BY id",
     "incidents": "SELECT reference, kind, priority, status, place, created_at, updated_at FROM incidents ORDER BY id",
 }
 
 
 @router.get("/export/{kind}.csv")
-def export(kind: Literal["cases", "sos", "incidents"], user: Annotated[dict, require("exports.create")]) -> Response:
+def export(kind: Literal["cases", "sos", "calls", "incidents"],
+           user: Annotated[dict, require("exports.create")]) -> Response:
     """Figures for reports. Names, phone numbers, photos and exact positions are left out."""
     found = db.rows(EXPORTS[kind])
     output = io.StringIO()

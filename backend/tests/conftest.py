@@ -66,12 +66,14 @@ def client(database, monkeypatch):
 
     from app import security
     from app.main import app
-    from app.services import cameras, housekeeping, http_cache, jobs
+    from app.services import calls, cameras, housekeeping, http_cache, jobs
 
-    for module in (jobs, cameras, housekeeping):
+    for module in (jobs, cameras, housekeeping, calls):
         monkeypatch.setattr(module, "start", lambda: None)
         monkeypatch.setattr(module, "stop", lambda: None)
     security._hits.clear()
+    for state in (calls._team, calls._sides, calls._left):
+        state.clear()
     http_cache._failures.clear()
     http_cache._status.clear()
     importlib.invalidate_caches()

@@ -13,6 +13,7 @@ Permission = Literal[
     "sos.view",
     "sos.manage",  # accept, dispatch and close SOS requests
     "camps.manage",
+    "calls.answer",  # take emergency video calls
     "incidents.work",  # take reported problems and update the ones assigned to you
     "incidents.manage",  # verify, assign and dismiss any reported problem
     "announcements.manage",
@@ -26,7 +27,7 @@ ROLES: tuple[Role, ...] = get_args(Role)
 PERMISSIONS: tuple[Permission, ...] = get_args(Permission)
 
 _VOLUNTEER = {"cases.view", "incidents.work"}
-_MEDICAL = {"sos.view", "sos.manage", "camps.manage", "alerts.view", "incidents.work"}
+_MEDICAL = {"sos.view", "sos.manage", "camps.manage", "calls.answer", "alerts.view", "incidents.work"}
 _CONTROL = {
     "cases.view", "cases.review", "footage.use", "alerts.view", "alerts.manage", "zones.manage", "sos.view",
     "incidents.work", "incidents.manage", "announcements.manage", "overview.view",

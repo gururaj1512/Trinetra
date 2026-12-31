@@ -104,6 +104,16 @@ CREATE TABLE IF NOT EXISTS sos (
     status TEXT NOT NULL DEFAULT 'requested', ambulance TEXT, eta_minutes INTEGER,
     history TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS calls (
+    id INTEGER PRIMARY KEY, reference TEXT NOT NULL UNIQUE, token_hash TEXT NOT NULL,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL, caller_role TEXT,
+    reason TEXT NOT NULL, name TEXT, phone TEXT NOT NULL, details TEXT, place TEXT, lat REAL, lon REAL,
+    status TEXT NOT NULL CHECK (status IN ('ringing', 'active', 'ended', 'missed', 'cancelled')),
+    answered_by INTEGER REFERENCES users(id) ON DELETE SET NULL, doctor TEXT, advice TEXT,
+    sos_reference TEXT, ended_by TEXT, called_back_by TEXT,
+    created_at TEXT NOT NULL, answered_at TEXT, ended_at TEXT, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS calls_status ON calls(status);
 CREATE TABLE IF NOT EXISTS camps (
     id INTEGER PRIMARY KEY, name TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL,
     phone TEXT, beds INTEGER NOT NULL DEFAULT 0, beds_free INTEGER NOT NULL DEFAULT 0,
@@ -149,6 +159,7 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
 
 # Columns added after the first release. SQLite has no "add column if not exists".
 ADDED_COLUMNS = {
+    "users": ["on_duty INTEGER"],  # empty until the person switches video calls on or off
     "cases": ["user_id INTEGER REFERENCES users(id) ON DELETE SET NULL"],
     "sos": ["user_id INTEGER REFERENCES users(id) ON DELETE SET NULL"],
     "members": ["user_id INTEGER REFERENCES users(id) ON DELETE SET NULL"],

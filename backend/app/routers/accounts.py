@@ -151,6 +151,9 @@ def my_space(user: SignedIn) -> dict:
         "sos": db.rows(
             "SELECT reference, need, status, ambulance, eta_minutes, created_at, updated_at FROM sos "
             "WHERE user_id = ? ORDER BY id DESC LIMIT 20", user["id"]),
+        "calls": db.rows(
+            "SELECT reference, reason, status, doctor, advice, sos_reference, created_at FROM calls "
+            "WHERE user_id = ? ORDER BY id DESC LIMIT 20", user["id"]),
         "incidents": db.rows(
             "SELECT reference, kind, place, status, created_at FROM incidents "
             "WHERE user_id = ? ORDER BY id DESC LIMIT 20", user["id"]),
@@ -161,14 +164,14 @@ def my_space(user: SignedIn) -> dict:
 
 
 class Claim(BaseModel):
-    kind: Literal["case", "sos", "incident", "family"]
+    kind: Literal["case", "sos", "call", "incident", "family"]
     token: str = Field(min_length=1, max_length=100)
 
 
 @router.post("/me/claim", dependencies=[rate_limit("claim", 10, 60)])
 def claim(body: Annotated[list[Claim], Field(max_length=30)], user: SignedIn) -> dict:
     """Add records made before signing in, using the private codes kept on the device."""
-    tables = {"case": "cases", "sos": "sos", "incident": "incidents", "family": "members"}
+    tables = {"case": "cases", "sos": "sos", "call": "calls", "incident": "incidents", "family": "members"}
     added = sum(db.execute(
         f"UPDATE {tables[item.kind]} SET user_id = ? WHERE token_hash = ? AND user_id IS NULL",  # noqa: S608
         user["id"], hash_token(item.token)).rowcount for item in body)

@@ -1,5 +1,6 @@
 fastapi==0.170.8
 uvicorn==0.58.0
+websockets==17.4
 python-multipart==0.0.37
 pydantic-settings==2.16.4
 defusedxml==0.7.1
