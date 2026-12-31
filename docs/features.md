@@ -25,7 +25,7 @@ Layers show hospitals, pharmacies, police, toilets, water, temples, ghats and st
 and medical camps added by staff.
 
 "Save the map" keeps 12 km around the event, the place lists and the last route on the device, about 15 MB.
-They then open without a connection. Finding a new route still needs one.
+They then open without a connection. Finding a new route still needs one. The page shows when the map was saved, and can update it.
 
 ![Map with a route](images/map.webp)
 

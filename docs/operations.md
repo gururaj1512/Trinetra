@@ -42,14 +42,22 @@ For a real event, run your own tile, search and routing servers. Search, places 
 
 ## Deployment
 
-Not deployed yet. `Dockerfile` and `docker-compose.yml` package the app as one container, but **have not been built or tested**.
+Not deployed yet. `Dockerfile` packages the app as one container of about 700 MB, plus 410 MB for the models, which it
+downloads on first start into `/data`. The image was built and run on Linux. `docker-compose.yml` has not been run.
+
+Measured with a 12-second video, 2 CPUs and a hard memory limit:
+
+| Memory limit | What works |
+| --- | --- |
+| 1 GB | Everything. All four footage checks together peaked at 913 MB |
+| 512 MB | Pages, lost and found photos (269 MB) and, just barely, the weapon check. Crowd counting stops with an error message, and the rest of the site keeps running |
 
 Before going public:
 
 1. Serve it over HTTPS. Phones refuse location and camera access without it.
 2. Set `TRINETRA_SECURE_COOKIES=true` and strong passwords.
 3. Keep `backend/data` on storage that survives restarts.
-4. Allow 2 GB of memory if weapon and fire checks are on.
+4. Allow at least 1 GB of memory, and 2 GB for long videos or several cameras.
 5. Rate limits count by network address. Behind a proxy, start uvicorn with `--proxy-headers` and trust only that proxy.
 6. Get legal advice on face recognition and location data, including India's Digital Personal Data Protection Act.
 
