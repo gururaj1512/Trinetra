@@ -43,11 +43,13 @@ destination port `80`, and the same for `443`. Do this straight away, because th
 After about 10 minutes the site answers at `https://<address>.sslip.io`, with dashes instead of dots in the address.
 For example, 203.0.113.7 becomes `https://203-0-113-7.sslip.io`.
 
-To read the staff passwords:
+Sign in with `admin@trinetra.local`. To read its password:
 
 ```bash
-ssh -i <private key file> ubuntu@<address> "sudo grep PASSWORD /opt/trinetra/.env"
+ssh -i <private key file> ubuntu@<address> "sudo grep ADMIN_ /opt/trinetra/.env"
 ```
+
+Then create an account for each staff member under **People and roles**.
 
 ## Look after it
 
@@ -66,7 +68,7 @@ The site can be set up again with the same steps, and demonstration data is not 
 ## Demonstration mode
 
 The script sets `TRINETRA_DEMO_MODE=true`. Every page then says that nobody answers requests, and reports, photos,
-SOS requests, family groups and alerts are deleted after about a day. Use invented details and openly licensed photos.
+SOS requests, problem reports, family groups, alerts and pilgrim accounts are deleted after about a day. Use invented details and openly licensed photos.
 
 For a real event, all of these are needed first:
 

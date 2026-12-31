@@ -6,8 +6,12 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import db
-from ..security import Medical, new_reference, new_token, rate_limit, token_matches
+from ..security import MaybeUser, new_reference, new_token, owns, rate_limit, require
+from ..services import places
 from ..services.alerts import raise_alert, resolve
+from ..services.conditions import distance_km
+from ..services.http_cache import SourceUnavailable
+from ..services.notifications import log, notify
 
 router = APIRouter(prefix="/api", tags=["medical"])
 Status = Literal["requested", "accepted", "dispatched", "arrived", "completed", "cancelled"]
@@ -17,6 +21,9 @@ NEXT = {
 }
 Lat = Annotated[float, Field(ge=-90, le=90)]
 Lon = Annotated[float, Field(ge=-180, le=180)]
+Dispatcher = Annotated[dict, require("sos.manage")]
+CampEditor = Annotated[dict, require("camps.manage")]
+HIDDEN = ("token_hash", "user_id")
 
 
 class SosIn(BaseModel):
@@ -30,12 +37,12 @@ class SosIn(BaseModel):
 
 
 def _public(sos: dict) -> dict:
-    return {k: v for k, v in sos.items() if k not in ("token_hash", "id")}
+    return {k: v for k, v in sos.items() if k not in (*HIDDEN, "id")}
 
 
-def _own(reference: str, token: str | None) -> dict:
+def _own(reference: str, token: str | None, user: dict | None) -> dict:
     sos = db.row("SELECT * FROM sos WHERE reference = ?", reference.upper())
-    if sos is None or not token_matches(token, sos["token_hash"]):
+    if not owns(sos, token, user):
         raise HTTPException(404, "Request not found")
     return sos
 
@@ -51,11 +58,11 @@ def _move(sos: dict, status: str, **values) -> None:
 
 
 @router.post("/sos", status_code=201, dependencies=[rate_limit("sos", 6, 300)])
-def create_sos(body: SosIn) -> dict:
+def create_sos(body: SosIn, user: MaybeUser) -> dict:
     token, token_hash = new_token()
     stamp, reference = db.now(), new_reference("S")
     sos_id = db.insert(
-        "sos", reference=reference, token_hash=token_hash, **body.model_dump(),
+        "sos", reference=reference, token_hash=token_hash, user_id=user["id"] if user else None, **body.model_dump(),
         history=[{"status": "requested", "at": stamp}], created_at=stamp, updated_at=stamp,
     )
     raise_alert(
@@ -69,27 +76,27 @@ SosToken = Annotated[str | None, Header(alias="X-Sos-Token")]
 
 
 @router.get("/sos/{reference}")
-def track_sos(reference: str, x_sos_token: SosToken = None) -> dict:
-    return _public(_own(reference, x_sos_token))
+def track_sos(reference: str, user: MaybeUser, x_sos_token: SosToken = None) -> dict:
+    return _public(_own(reference, x_sos_token, user))
 
 
 @router.delete("/sos/{reference}")
-def cancel_sos(reference: str, x_sos_token: SosToken = None) -> dict:
-    sos = _own(reference, x_sos_token)
+def cancel_sos(reference: str, user: MaybeUser, x_sos_token: SosToken = None) -> dict:
+    sos = _own(reference, x_sos_token, user)
     if "cancelled" not in NEXT[sos["status"]]:
         raise HTTPException(409, "Help has already reached you or this request is closed")
     _move(sos, "cancelled")
-    return _public(_own(reference, x_sos_token))
+    return _public(_own(reference, x_sos_token, user))
 
 
-@router.get("/medical/sos", dependencies=[Medical])
+@router.get("/medical/sos", dependencies=[require("sos.view")])
 def list_sos(active: bool = True) -> list[dict]:
     closed = "('completed', 'cancelled')"
     found = db.rows(
         f"SELECT * FROM sos WHERE status {'NOT IN' if active else 'IN'} {closed} "  # noqa: S608
         f"ORDER BY id {'ASC' if active else 'DESC'} LIMIT 200"
     )
-    return [{k: v for k, v in s.items() if k != "token_hash"} for s in found]
+    return [{k: v for k, v in s.items() if k not in HIDDEN} for s in found]
 
 
 class SosUpdate(BaseModel):
@@ -98,8 +105,8 @@ class SosUpdate(BaseModel):
     eta_minutes: int | None = Field(None, ge=0, le=600)
 
 
-@router.patch("/medical/sos/{sos_id}", dependencies=[Medical])
-def update_sos(sos_id: int, body: SosUpdate) -> dict:
+@router.patch("/medical/sos/{sos_id}")
+def update_sos(sos_id: int, body: SosUpdate, user: Dispatcher) -> dict:
     sos = db.row("SELECT * FROM sos WHERE id = ?", sos_id)
     if sos is None:
         raise HTTPException(404, "Request not found")
@@ -110,11 +117,38 @@ def update_sos(sos_id: int, body: SosUpdate) -> dict:
         raise HTTPException(422, "Enter which ambulance is going")
     _move(sos, status, **body.model_dump(exclude_unset=True, exclude={"status"}))
     updated = db.row("SELECT * FROM sos WHERE id = ?", sos_id)
-    del updated["token_hash"]
-    return updated
+    if status != sos["status"]:
+        news = {
+            "accepted": "The medical team has your request",
+            "dispatched": f"{updated['ambulance']} is on the way"
+                          + (f", about {updated['eta_minutes']} minutes" if updated["eta_minutes"] else ""),
+            "arrived": "Help has arrived", "completed": "Your request is closed",
+            "cancelled": "Your request was cancelled",
+        }[status]
+        notify(sos["user_id"], news, f"SOS {sos['reference']}", "/sos")
+        log(user, f"marked an SOS as {status}", sos["reference"])
+    return {k: v for k, v in updated.items() if k not in HIDDEN}
 
 
-@router.get("/medical/summary", dependencies=[Medical])
+@router.get("/medical/sos/{sos_id}/camps", dependencies=[require("sos.manage")])
+def nearest_camps(sos_id: int) -> list[dict]:
+    """The three closest open camps with the driving time from the public road map, where it answers."""
+    sos = db.row("SELECT lat, lon FROM sos WHERE id = ?", sos_id)
+    if sos is None:
+        raise HTTPException(404, "Request not found")
+    found = db.rows("SELECT id, name, phone, beds_free, lat, lon FROM camps WHERE is_open = 1")
+    for camp in found:
+        camp["distance_km"] = round(distance_km(sos["lat"], sos["lon"], camp["lat"], camp["lon"]), 1)
+    closest = sorted(found, key=lambda camp: camp["distance_km"])[:3]
+    for camp in closest:
+        try:
+            camp["drive_minutes"] = places.drive_minutes((camp["lat"], camp["lon"]), (sos["lat"], sos["lon"]))
+        except SourceUnavailable:
+            camp["drive_minutes"] = None
+    return closest
+
+
+@router.get("/medical/summary", dependencies=[require("sos.view")])
 def summary() -> dict:
     counts = {r["status"]: r["n"] for r in db.rows("SELECT status, COUNT(*) AS n FROM sos GROUP BY status")}
     # Minutes from request to dispatch, taken from the recorded history.
@@ -149,20 +183,26 @@ def camps() -> list[dict]:
     return db.rows("SELECT * FROM camps ORDER BY is_open DESC, name")
 
 
-@router.post("/camps", status_code=201, dependencies=[Medical])
-def create_camp(body: Camp) -> dict:
+@router.post("/camps", status_code=201)
+def create_camp(body: Camp, user: CampEditor) -> dict:
+    log(user, "added a camp", body.name)
     return db.row("SELECT * FROM camps WHERE id = ?", db.insert("camps", **_camp_values(body)))
 
 
-@router.put("/camps/{camp_id}", dependencies=[Medical])
-def update_camp(camp_id: int, body: Camp) -> dict:
+@router.put("/camps/{camp_id}")
+def update_camp(camp_id: int, body: Camp, user: CampEditor) -> dict:
     db.update("camps", camp_id, **_camp_values(body))
     camp = db.row("SELECT * FROM camps WHERE id = ?", camp_id)
     if camp is None:
         raise HTTPException(404, "Camp not found")
+    log(user, "changed a camp", body.name)
     return camp
 
 
-@router.delete("/camps/{camp_id}", status_code=204, dependencies=[Medical])
-def delete_camp(camp_id: int) -> None:
+@router.delete("/camps/{camp_id}", status_code=204)
+def delete_camp(camp_id: int, user: CampEditor) -> None:
+    camp = db.row("SELECT name FROM camps WHERE id = ?", camp_id)
+    if camp is None:
+        raise HTTPException(404, "Camp not found")
     db.execute("DELETE FROM camps WHERE id = ?", camp_id)
+    log(user, "deleted a camp", camp["name"])

@@ -9,7 +9,8 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from . import db
 from .config import REPO_DIR, get_settings
-from .routers import family, footage, lost_found, medical, public, staff
+from .routers import accounts, admin, announcements, family, footage, incidents, lost_found, medical, public, staff
+from .services import accounts as account_service
 from .services import cameras, housekeeping, jobs, places
 from .services.http_cache import SourceUnavailable
 from .vision.models import missing_models
@@ -28,8 +29,8 @@ async def lifespan(_: FastAPI):
     places.seed_zones()
     if missing := missing_models():
         logger.warning("models not installed: %s. Run: python -m app.vision.models", ", ".join(missing))
-    if not get_settings().admin_password:
-        logger.warning("TRINETRA_ADMIN_PASSWORD is not set, so staff sign-in is disabled")
+    if not account_service.ensure_admin():
+        logger.warning("there is no administrator: set TRINETRA_ADMIN_PASSWORD, or run python -m app.manage")
     workers = (jobs, cameras, housekeeping)
     for worker in workers:
         worker.start()
@@ -53,7 +54,7 @@ async def unavailable(_: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, status_code=503)
 
 
-for module in (public, staff, footage, lost_found, medical, family):
+for module in (public, accounts, staff, footage, lost_found, medical, family, incidents, announcements, admin):
     app.include_router(module.router)
 
 

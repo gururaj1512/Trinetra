@@ -18,11 +18,23 @@ from ..config import get_settings
 logger = logging.getLogger(__name__)
 _locks: dict[str, threading.Lock] = {}
 _failures: dict[str, float] = {}
+_status: dict[str, dict[str, str | None]] = {}
 RETRY_AFTER = 30
 
 
 class SourceUnavailable(RuntimeError):
     """A public data service gave no answer and nothing usable is cached."""
+
+
+def record(name: str, answered: bool) -> None:
+    """Remember how each source last behaved, for the system status page."""
+    _status.setdefault(name, {"last_answer": None, "last_failure": None})[
+        "last_answer" if answered else "last_failure"] = db.now()
+
+
+def health() -> list[dict]:
+    return [{"name": name, **times, "ok": (times["last_answer"] or "") >= (times["last_failure"] or "")}
+            for name, times in sorted(_status.items())]
 
 
 def fetch(name: str, url: str, params: dict[str, Any] | None = None, *, key: str,
@@ -50,8 +62,10 @@ def fetch(name: str, url: str, params: dict[str, Any] | None = None, *, key: str
                     "SET value = excluded.value, stored_at = excluded.stored_at",
                     key, json.dumps(data), time.time(),
                 )
+                record(name, True)
                 return data, 0.0
             except (httpx.HTTPError, ValueError) as error:
+                record(name, False)
                 logger.warning("%s unavailable: %s", name, type(error).__name__)
                 if not (isinstance(error, httpx.HTTPStatusError) and error.response.status_code == 400):
                     _failures[name] = time.monotonic()

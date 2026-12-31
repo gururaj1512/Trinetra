@@ -23,10 +23,11 @@ class Settings(BaseSettings):
     media_retention_hours: int = 24
     closed_case_retention_days: int = 7
 
-    # Staff access. An empty password disables that role's login.
-    secret_key: str = ""
+    # Accounts. The first start creates one admin from these, if the password is set. Later changes
+    # here do nothing: the admin manages accounts on the website.
+    admin_email: str = "admin@trinetra.local"
     admin_password: str = ""
-    medical_password: str = ""
+    allow_registration: bool = True
     session_hours: int = 12
     secure_cookies: bool = False  # set to true when served over HTTPS
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5174"])
@@ -54,6 +55,8 @@ class Settings(BaseSettings):
     http_user_agent: str = "crowd-safety-web/1.0"
     weather_url: str = "https://api.open-meteo.com/v1/forecast"
     flood_url: str = "https://flood-api.open-meteo.com/v1/flood"
+    air_quality_url: str = "https://air-quality-api.open-meteo.com/v1/air-quality"
+    warnings_url: str = "https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml"
     earthquake_url: str = "https://earthquake.usgs.gov/fdsnws/event/1/query"
     routing_url: str = "https://routing.openstreetmap.de"
     geocoding_url: str = "https://nominatim.openstreetmap.org/search"
@@ -62,6 +65,8 @@ class Settings(BaseSettings):
     # Optional assistant model. Without a key the built-in assistant answers.
     gemini_api_key: str = ""
     gemini_model: str = "gemini-flash-latest"
+    # Optional live traffic colours on the map
+    tomtom_api_key: str = ""
 
     @property
     def models_dir(self) -> Path:

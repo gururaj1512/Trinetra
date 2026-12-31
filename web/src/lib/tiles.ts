@@ -1,4 +1,4 @@
-import type { Point } from '../components/Map';
+import type { Point } from '../components/map/Map';
 
 const MAX_ZOOM = 14; // OpenFreeMap has no tiles beyond this; the map scales them up
 const RADIUS_KM = 12;

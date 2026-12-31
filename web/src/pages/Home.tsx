@@ -1,64 +1,108 @@
-import { CloudSun, HeartHandshake, Landmark, MapPinned, ScanFace, Siren } from 'lucide-react';
+import { ArrowRight, BellRing, CloudSun, HeartHandshake, MapPinned, Megaphone, PhoneCall, ScanFace, ShieldAlert, Siren } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import om from '../assets/om.webp';
-import { LevelBadge } from '../components/ui';
-import type { Conditions } from '../lib/api';
+import Confluence from '../components/Confluence';
+import { Badge, Button, Card, Empty, LevelBadge, Loading } from '../components/ui';
+import type { Announcement, Conditions, MySpace } from '../lib/api';
+import { timeAgo } from '../lib/format';
 import { useApi, useEvent } from '../lib/hooks';
+import { CASE_STATUS, incidentName, INCIDENT_STATUS, SOS_STATUS, sosName } from '../lib/labels';
+import { PUBLIC_ITEMS } from '../lib/navigation';
+import { useSession } from '../lib/session';
 
-const FEATURES = [
-  ['/lost-found', ScanFace, 'Lost & Found', 'Report someone missing or found. Photos are compared with other reports and camera footage.'],
-  ['/family', HeartHandshake, 'Family tracking', 'Share your location inside a private group and see when someone is too far away.'],
-  ['/map', MapPinned, 'Map and routes', 'Find hospitals, water, toilets and police, and walk the less crowded way.'],
-  ['/sacred-sites', Landmark, 'Sacred sites', 'Temples and ghats around the Sangam, with directions.'],
-  ['/disaster', CloudSun, 'Conditions', 'Weather, river flow, earthquakes and crowding, with a warning level.'],
-  ['/sos', Siren, 'SOS and ambulance', 'Send your location to the medical team and follow the ambulance status.'],
+const NEEDS = [
+  ['/sos', Siren, 'I need help now', 'Medical team, ambulance, fire or police', 'bg-danger text-white dark:text-[#2a0507]'],
+  ['/lost-found', ScanFace, 'Someone is lost', 'Report with a photo and start the search', 'bg-brand text-on-brand'],
+  ['/map', MapPinned, 'Find my way', 'Water, toilets, hospitals and calm routes', 'bg-accent text-[#2b1a00]'],
+  ['/family', HeartHandshake, 'Stay together', 'See your family on one private map', 'bg-[#17303d] text-white dark:bg-[#24414f]'],
 ] as const;
+const NUMBERS = [['112', 'All emergencies'], ['108', 'Ambulance'], ['100', 'Police'], ['101', 'Fire'], ['1098', 'Lost children']];
 
 export default function Home() {
   const event = useEvent();
+  const { user } = useSession();
   const { data, error } = useApi<Conditions>('/conditions', 300_000);
-  const weather = data?.data.weather;
+  const news = useApi<Announcement[]>('/announcements', 60_000).data;
+  const weather = data?.data.weather?.now;
+  const official = data?.data.warnings?.items[0];
   return (
-    <main id="main" className="pb-28">
+    <main id="main" className="pb-32">
       <title>Trinetra · Safety and guidance for pilgrims</title>
-      <section className="bg-sacred text-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-[1fr_auto] md:py-16">
-          <div>
-            <p className="font-medium text-saffron-100">{event.name}</p>
-            <h1 className="mt-2 max-w-2xl text-3xl leading-tight font-semibold text-white sm:text-5xl">Stay safe, stay together</h1>
-            <p className="mt-4 max-w-xl text-lg text-saffron-50">Find a lost person, keep your family in sight, plan a calmer route and get help quickly.</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link to="/lost-found" className="btn bg-white text-saffron-800 hover:bg-saffron-50">Report a lost person</Link>
-              <Link to="/map" className="btn border border-white/70 text-white hover:bg-white/10">Open the map</Link>
-            </div>
+      <section className="overflow-hidden bg-[#0b3f52] text-white">
+        <div className="relative mx-auto max-w-7xl px-4 pt-10 pb-28 sm:px-6 md:pt-16 lg:px-8">
+          <Confluence className="absolute -top-6 right-0 h-[118%] max-md:opacity-25 md:right-2" />
+          <div className="relative max-w-xl">
+            <p className="font-medium text-[#ffd48a]">{event.name}</p>
+            <h1 className="mt-1 text-5xl leading-[1.02] sm:text-6xl">Arrive safely.<br />Leave together.</h1>
+            <p className="mt-4 max-w-md text-lg text-[#d8ecf2]">One place to get help, find a lost person, keep your family in sight and choose a calmer route.</p>
           </div>
-          <img src={om} alt="" width={200} height={200} className="hidden md:block" />
         </div>
       </section>
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <Link to="/disaster" className="-mt-6 flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl border border-saffron-100 bg-white p-5 shadow-sacred hover:border-saffron-300">
-          <span className="font-semibold">Right now</span>
-          {data ? <>
-            <span className="flex items-center gap-2 text-sm">Risk <LevelBadge level={data.level} /></span>
-            {weather && <span className="text-sm">{weather.now.summary}, {Math.round(weather.now.temperature)} °C</span>}
-            <span className="text-sm">{data.data.crowd?.worst ? <>Busiest zone <LevelBadge level={data.data.crowd.worst} /></> : 'No live crowd readings'}</span>
-          </> : <span className="text-sm text-stone-600">{error ?? 'Checking conditions…'}</span>}
-        </Link>
-        <h2 className="mt-12 mb-5 text-2xl font-semibold">What you can do here</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(([to, Icon, title, text]) => (
-            <Link key={to} to={to} className="rounded-xl border border-saffron-100 bg-white p-5 shadow-sacred hover:border-saffron-400">
-              <Icon size={26} className="text-saffron-700" aria-hidden />
-              <h3 className="mt-3 text-lg font-semibold">{title}</h3>
-              <p className="mt-1 text-sm text-stone-600">{text}</p>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <nav aria-label="What do you need?" className="relative -mt-20 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {NEEDS.map(([to, Icon, title, text, color]) => (
+            <Link key={to} to={to} className={`group flex min-h-36 flex-col rounded-2xl p-4 shadow-card transition-transform hover:-translate-y-0.5 sm:p-5 ${color}`}>
+              <Icon size={28} aria-hidden />
+              <span className="mt-auto flex items-center justify-between gap-2 pt-4 font-display text-xl leading-tight font-semibold sm:text-2xl">{title}<ArrowRight size={18} className="shrink-0 max-sm:hidden" aria-hidden /></span>
+              <span className="mt-1 min-h-10 text-sm opacity-90">{text}</span>
             </Link>))}
+        </nav>
+
+        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_22rem]">
+          <div className="space-y-6">
+            {user && <Mine name={user.name.split(' ')[0]} />}
+            <Card title="Right now" icon={CloudSun} aside={<Link to="/conditions" className="link">All conditions</Link>}>
+              {!data ? (error ? <Empty>{error}</Empty> : <Loading rows={1} />) : <>
+                {official && <div className="mb-4 flex items-start gap-3 rounded-xl bg-warn-soft p-3.5 text-sm text-warn-ink"><ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden /><span><b>Official warning: {official.event}.</b> {official.headline}</span></div>}
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+                  {([['Overall risk', <LevelBadge level={data.level} />],
+                    ['Weather', weather ? `${Math.round(weather.temperature)} °C, ${weather.summary.toLowerCase()}` : 'Not reachable'],
+                    ['Air quality', data.data.air ? `Index ${data.data.air.aqi}` : 'Not reachable'],
+                    ['Busiest zone', <LevelBadge level={data.data.crowd?.worst ?? null} />]] as const).map(([name, value]) => (
+                    <div key={name}><dt className="text-sm text-muted">{name}</dt><dd className="mt-1 font-semibold">{value}</dd></div>))}
+                </dl></>}
+            </Card>
+            <section>
+              <h2 className="mb-3 text-2xl">Everything on Trinetra</h2>
+              <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+                {PUBLIC_ITEMS.filter(({ to }) => to !== '/sos').map(({ to, text, about, icon: Icon }) => (
+                  <li key={to} className="border-t border-line"><Link to={to} className="flex gap-3.5 rounded-lg py-3.5 hover:bg-sunken">
+                    <Icon size={21} className="mt-0.5 shrink-0 text-brand" aria-hidden /><span><b className="font-semibold">{text}</b><span className="block text-sm text-muted">{about}</span></span></Link></li>))}
+              </ul>
+            </section>
+          </div>
+          <div className="space-y-6">
+            <Card title="Announcements" icon={Megaphone}>
+              {!news?.length ? <p className="text-sm text-muted">Nothing new from the control room.</p>
+                : <ul className="space-y-4">{news.slice(0, 5).map((item) => (
+                    <li key={item.id} className="text-sm"><div className="flex flex-wrap items-center gap-2"><b>{item.title}</b>{item.severity !== 'info' && <Badge tone={item.severity === 'critical' ? 'danger' : 'warn'}>{item.severity === 'critical' ? 'Urgent' : 'Important'}</Badge>}</div>
+                      {item.body && <p>{item.body}</p>}<p className="text-xs text-muted">{timeAgo(item.created_at)}</p></li>))}</ul>}
+            </Card>
+            <Card title="Call for help" icon={PhoneCall}>
+              <ul className="divide-y divide-line">{NUMBERS.map(([number, name]) => (
+                <li key={number}><a href={`tel:${number}`} className="flex items-center justify-between py-2.5 hover:text-brand"><span className="text-sm">{name}</span><b className="font-display text-xl">{number}</b></a></li>))}</ul>
+            </Card>
+            {!user && <Card title="Keep it all in one place" icon={BellRing}>
+              <p className="text-sm text-muted">With a free account your reports, requests and family group follow you to any phone, and you get a notice when something changes. Nothing here needs one.</p>
+              <Button asChild variant="soft" className="mt-4 w-full"><Link to="/login?new=1">Create an account</Link></Button>
+            </Card>}
+          </div>
         </div>
-        <p className="mt-10 text-sm text-stone-600">
-          In danger, call <a className="font-semibold text-saffron-800 underline" href="tel:112">112</a>. Ambulance{' '}
-          <a className="font-semibold text-saffron-800 underline" href="tel:108">108</a>. Lost children{' '}
-          <a className="font-semibold text-saffron-800 underline" href="tel:1098">1098</a>.
-        </p>
       </div>
-    </main>
-  );
+    </main>);
+}
+
+function Mine({ name }: { name: string }) {
+  const { data } = useApi<MySpace>('/me', 30_000);
+  if (!data) return null;
+  const open = [
+    ...data.sos.filter((s) => !['completed', 'cancelled'].includes(s.status)).map((s) => [s.reference, '/sos', sosName(s.need), SOS_STATUS[s.status]] as const),
+    ...data.cases.filter((c) => c.status === 'open').map((c) => [c.reference, '/account', c.name ?? 'Person report', CASE_STATUS.open] as const),
+    ...data.incidents.filter((i) => !['resolved', 'dismissed'].includes(i.status)).map((i) => [i.reference, '/account', incidentName(i.kind), INCIDENT_STATUS[i.status]] as const),
+  ];
+  return (
+    <Card title={<>Namaste, <span className="notranslate">{name}</span></>} aside={<Link to="/account" className="link">My space</Link>}>
+      {open.length === 0 ? <p className="text-sm text-muted">You have no open reports or requests.</p>
+        : <ul className="divide-y divide-line">{open.map(([reference, to, text, [status, tone]]) => (
+            <li key={reference}><Link to={to} className="flex items-center gap-3 py-2.5 text-sm"><b className="notranslate font-semibold">{text}</b><span className="text-muted">{reference}</span><span className="ml-auto"><Badge tone={tone}>{status}</Badge></span></Link></li>))}</ul>}
+    </Card>);
 }

@@ -163,6 +163,18 @@ def routes(start: tuple[float, float], end: tuple[float, float], mode: str, zone
     return options
 
 
+def drive_minutes(start: tuple[float, float], end: tuple[float, float]) -> int:
+    """Driving time without traffic. Rounded points only, and nothing is cached: one end is a person."""
+    settings = get_settings()
+    points = f"{start[1]:.4f},{start[0]:.4f};{end[1]:.4f},{end[0]:.4f}"
+    try:
+        response = httpx.get(f"{settings.routing_url}/routed-car/route/v1/driving/{points}", timeout=8,
+                             params={"overview": "false"}, headers={"User-Agent": settings.http_user_agent})
+        return max(1, round(response.json()["routes"][0]["duration"] / 60))
+    except (httpx.HTTPError, ValueError, KeyError, IndexError) as error:
+        raise SourceUnavailable("The routing service is not answering.") from error
+
+
 def _describe(step: dict) -> dict:
     kind, side = step["maneuver"]["type"], step["maneuver"].get("modifier", "")
     road = f" onto {step['name']}" if step.get("name") else ""

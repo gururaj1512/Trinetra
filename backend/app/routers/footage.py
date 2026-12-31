@@ -8,11 +8,11 @@ from pydantic import BaseModel, Field
 
 from .. import db, media
 from ..config import get_settings
-from ..security import Admin
+from ..security import require
 from ..services import cameras, jobs
 from ..services.analysis import CHECKS
 
-router = APIRouter(prefix="/api", tags=["footage"], dependencies=[Admin])
+router = APIRouter(prefix="/api", tags=["footage"], dependencies=[require("footage.use")])
 Check = Literal["crowd", "weapons", "scenes", "faces"]
 
 
@@ -126,6 +126,7 @@ def update_camera(camera_id: int, body: CameraIn) -> dict:
 
 @router.delete("/cameras/{camera_id}", status_code=204)
 def delete_camera(camera_id: int) -> None:
+    _camera(camera_id)
     db.execute("DELETE FROM cameras WHERE id = ?", camera_id)
     cameras.forget(camera_id)
 

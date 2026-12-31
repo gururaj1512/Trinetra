@@ -11,16 +11,20 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/anek-devanagari": "^6.0.0",
     "@fontsource-variable/inter": "^6.0.2",
-    "@fontsource/poppins": "^6.0.0",
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.97.0",
     "maplibre-gl": "^6.23.1",
+    "radix-ui": "^1.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-leaflet": "^5.0.0",
-    "react-router-dom": "^7.18.8"
+    "react-router-dom": "^7.18.8",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

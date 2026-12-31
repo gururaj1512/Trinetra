@@ -11,11 +11,13 @@ command -v npm >/dev/null || { echo "Node.js 22 or newer is needed."; exit 1; }
 
 if [ ! -f .env ]; then
   "$PYTHON" scripts/create_env.py
-  echo "Created .env with random staff passwords."
+  echo "Created .env with a random administrator password."
 fi
 
 [ -d backend/.venv ] || "$PYTHON" -m venv backend/.venv
 backend/.venv/bin/python -m pip install --quiet --disable-pip-version-check -r backend/requirements.txt
 (cd backend && .venv/bin/python -m app.vision.models)
 (cd web && npm ci --no-audit --no-fund && npm run build)
-echo "Ready. Start with: scripts/start.sh"
+echo "Ready."
+echo "  scripts/start.sh        run it at http://localhost:8000"
+echo "  scripts/dev.sh --demo   develop with invented records, at http://localhost:5174"
