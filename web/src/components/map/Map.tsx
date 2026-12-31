@@ -1,6 +1,6 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { CircleMarker, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 
 const BaseMap = lazy(() => import('./BaseMap'));
@@ -24,7 +24,7 @@ function pin(text: string, color: string) {
   return L.divIcon({ html: span, className: '', iconSize: [28, 28], iconAnchor: [14, 32], popupAnchor: [0, -30] });
 }
 
-export function Pin({ at, text = '', color = '#c2410c', children }:
+export function Pin({ at, text = '', color = '#0b5a73', children }:
   { at: Point; text?: string; color?: string; children?: ReactNode }) {
   return <Marker position={at} icon={pin(text, color)}>{children && <Popup>{children}</Popup>}</Marker>;
 }
@@ -50,6 +50,32 @@ function Fit({ points }: { points: Point[] }) {
   return null;
 }
 
+/** Leaflet measures its box once. Cards and side panels change size later, which leaves a grey strip. */
+function FollowSize() {
+  const map = useMap();
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
+/** Yesterday's picture from space. Today's is only complete after the satellite has passed. */
+export function SatelliteLayer() {
+  const map = useMap();
+  useEffect(() => {
+    const before = map.getZoom();
+    if (before > 9) map.setZoom(9);
+    return () => { map.setZoom(before); };
+  }, [map]);
+  const [date] = useState(() => new Date(Date.now() - 86_400_000).toISOString().slice(0, 10));
+  return <TileLayer maxNativeZoom={9} opacity={0.85} zIndex={300} attribution={`Satellite picture of ${date}: NASA GIBS`}
+    url={`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/${date}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`} />;
+}
+
+export const TrafficLayer = () => <TileLayer url="/api/traffic/{z}/{x}/{y}.png" minZoom={9} maxNativeZoom={18} zIndex={310} attribution="Traffic &copy; TomTom" />;
+
 function Clicks({ onPick }: { onPick: (point: Point) => void }) {
   useMapEvents({ click: ({ latlng }) => onPick([latlng.lat, latlng.lng]) });
   return null;
@@ -59,11 +85,12 @@ export default function Map({ center, zoom = 14, fit = [], onPick, className = '
   center: Point; zoom?: number; fit?: Point[]; onPick?: (point: Point) => void; className?: string; children?: ReactNode;
 }) {
   return (
-    <div className={`overflow-hidden rounded-xl border border-stone-200 ${className}`}>
+    <div className={`overflow-hidden rounded-xl border border-line ${className}`}>
       <MapContainer center={center} zoom={zoom} className="h-full w-full" maxZoom={19} zoomAnimation={false}>
         {canDrawVectors ? <Suspense><BaseMap /></Suspense> : (
           <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' />)}
+        <FollowSize />
         <Fit points={fit} />
         {onPick && <Clicks onPick={onPick} />}
         {children}

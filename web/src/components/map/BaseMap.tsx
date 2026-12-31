@@ -5,7 +5,7 @@ import * as maplibre from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect } from 'react';
 import { useMap } from 'react-leaflet';
-import { MAP_CREDIT, MAP_STYLE } from '../lib/offline';
+import { MAP_CREDIT, MAP_STYLE } from '../../lib/offline';
 
 maplibre.setWorkerUrl(workerUrl);
 
