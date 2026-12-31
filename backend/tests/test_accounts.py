@@ -1,11 +1,13 @@
 """Sign-in, roles, ownership of records and administration."""
 
+from types import SimpleNamespace
+
 import httpx
 import pytest
 
 from app import db, manage
 from app.permissions import PERMISSIONS, ROLE_PERMISSIONS
-from app.services import accounts, housekeeping
+from app.services import accounts, assistant, housekeeping
 
 from .conftest import sign_in
 from .test_api import SOS
@@ -272,7 +274,16 @@ def test_demo_records_can_be_removed_without_touching_others(client, capsys):
 
 def test_key_check_never_prints_the_key(settings, monkeypatch, capsys):
     monkeypatch.setattr(settings, "gemini_api_key", "secret-key")
-    monkeypatch.setattr(httpx, "get", lambda *a, **k: httpx.Response(400))
+    monkeypatch.setattr(httpx, "post", lambda url, **k: httpx.Response(400, request=httpx.Request("POST", url)))
     assert manage.main(["check-keys"]) == 1
     out = capsys.readouterr().out
     assert "Gemini: refused with status 400" in out and "TomTom: not set" in out and "secret-key" not in out
+
+
+def test_key_check_reports_a_model_that_is_too_slow(settings, monkeypatch, capsys):
+    monkeypatch.setattr(settings, "gemini_api_key", "secret-key")
+    monkeypatch.setattr(assistant, "generate", lambda *a: "नमस्ते")
+    clock = iter([0.0, assistant.GEMINI_SECONDS + 1.0])
+    monkeypatch.setattr(manage, "time", SimpleNamespace(monotonic=lambda: next(clock)))
+    assert manage.main(["check-keys"]) == 1
+    assert "too slow" in capsys.readouterr().out
