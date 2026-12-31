@@ -1,86 +1,106 @@
-import { Ambulance, Check, PhoneCall } from 'lucide-react';
+import { Ambulance, Check, Hospital, PhoneCall, Tent } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import PlacePicker, { type Picked } from '../components/PlacePicker';
-import { Card, Empty, Field, Loading, Notice, Page } from '../components/ui';
-import { api, type Camp, type Place, type Sos, type SosStatus } from '../lib/api';
+import { Link, useSearchParams } from 'react-router-dom';
+import PlacePicker, { type Picked } from '../components/forms/PlacePicker';
+import { Button, Card, Checkbox, Empty, Field, Input, Loading, Notice, Page, Select, Textarea, useFeedback } from '../components/ui';
+import { api, type Camp, type MySpace, type Place, type Sos, type SosStatus } from '../lib/api';
+import { cn } from '../lib/cn';
 import { dateTime } from '../lib/format';
 import { useAction, useApi, useStored } from '../lib/hooks';
+import { SOS_NEEDS } from '../lib/labels';
+import { useSession } from '../lib/session';
 
 const NUMBERS = [['112', 'All emergencies'], ['108', 'Ambulance'], ['100', 'Police'], ['101', 'Fire'], ['1098', 'Lost children']];
-const NEEDS = [['ambulance', 'Ambulance'], ['medical', 'First aid or doctor'], ['crowd', 'Crowd crush'], ['fire', 'Fire'], ['security', 'Threat or violence']];
 const STEPS: [SosStatus, string][] = [['requested', 'Request received'], ['accepted', 'Accepted by the team'], ['dispatched', 'Help is on the way'], ['arrived', 'Help has arrived'], ['completed', 'Completed']];
-interface Saved { reference: string; token: string }
+interface Saved { reference: string; token?: string }
 
 export default function SosPage() {
+  const { user, ready } = useSession();
+  const [params, setParams] = useSearchParams();
   const [saved, setSaved] = useStored<Saved | null>('sos', null);
+  const mine = useApi<MySpace>(user ? '/me' : null);
+  const [fresh, setFresh] = useState(false);
+  const active = mine.data?.sos.find((s) => !['completed', 'cancelled'].includes(s.status));
+  const wanted = params.get('ref');
+  const shown: Saved | null = fresh ? null : user ? (wanted ? { reference: wanted } : active ?? saved) : saved;
   const hospitals = useApi<Place[]>('/places?category=hospital');
-  const camps = useApi<Camp[]>('/camps');
+  const camps = useApi<Camp[]>('/camps').data?.filter((c) => c.is_open) ?? [];
+  const start = () => { setSaved(null); setFresh(true); setParams({}); };
+  const sent = (created: Saved) => { setFresh(false); if (user) { mine.reload(); setParams({ ref: created.reference }); } else setSaved(created); };
   return (
     <Page title="SOS and ambulance" lead="In danger, call first. A phone call is the fastest way to get help.">
-      <div className="mb-6 flex flex-wrap gap-2">{NUMBERS.map(([number, name], i) => (
-        <a key={number} href={`tel:${number}`} className={`btn ${i === 0 ? 'btn-danger' : 'btn-secondary'}`}><PhoneCall size={16} aria-hidden /> <b>{number}</b> {name}</a>))}</div>
-      <div className="grid gap-6 lg:grid-cols-2">
-        {saved ? <Track saved={saved} clear={() => setSaved(null)} /> : <Request onSent={setSaved} />}
-        <Card title="Medical help near the event">
-          {camps.data?.filter((c) => c.is_open).map((c) => <p key={c.id} className="mb-2 rounded-lg bg-stone-50 p-3 text-sm"><b>{c.name}</b> · medical camp<br />{c.beds_free} of {c.beds} beds free {c.phone && <a className="text-saffron-800 underline" href={`tel:${c.phone}`}>{c.phone}</a>}</p>)}
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-5">{NUMBERS.map(([number, name], i) => (
+        <a key={number} href={`tel:${number}`} className={cn('flex items-center gap-3 rounded-2xl p-3.5', i === 0 ? 'bg-danger text-white max-sm:col-span-2 dark:text-[#2a0507]' : 'border border-line bg-surface hover:border-brand')}>
+          <PhoneCall size={19} aria-hidden /><span><b className="block font-display text-2xl leading-none">{number}</b><span className="text-sm">{name}</span></span></a>))}</div>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.15fr_1fr]">
+        {!ready || (user && mine.loading) ? <Card><Loading /></Card> : shown ? <Track key={shown.reference} saved={shown} clear={start} /> : <Request onSent={sent} />}
+        <Card title="Medical help near the event" icon={Hospital}>
+          {camps.map((c) => <p key={c.id} className="mb-2 flex gap-3 rounded-xl bg-good-soft p-3 text-sm text-good-ink"><Tent size={18} className="mt-0.5 shrink-0" aria-hidden /><span><b>{c.name}</b>, medical camp<br />{c.beds_free} of {c.beds} beds free{c.phone && <> · <a className="underline" href={`tel:${c.phone}`}>{c.phone}</a></>} · <Link className="underline" to={`/map?to=${c.lat},${c.lon}&name=${encodeURIComponent(c.name)}`}>Directions</Link></span></p>)}
           {hospitals.loading && <Loading />}{hospitals.error && <Notice kind="error">{hospitals.error}</Notice>}
-          <ul className="max-h-[34rem] divide-y divide-stone-100 overflow-auto text-sm">{hospitals.data?.filter((p) => p.name).slice(0, 25).map((p) => (
-            <li key={p.id} className="py-2.5"><b>{p.name}</b>{p.emergency && ' · emergency ward'}<span className="block text-stone-600">{p.distance_km} km from the Sangam{p.address && ` · ${p.address}`}</span>
-              <a className="mr-4 text-saffron-800 underline" href={`/map?to=${p.lat},${p.lon}&name=${encodeURIComponent(p.name!)}`}>Directions</a>{p.phone && <a className="text-saffron-800 underline" href={`tel:${p.phone}`}>{p.phone}</a>}</li>))}</ul>
+          <ul className="max-h-[34rem] divide-y divide-line overflow-auto text-sm">{hospitals.data?.filter((p) => p.name).slice(0, 25).map((p) => (
+            <li key={p.id} className="py-2.5"><b className="font-semibold">{p.name}</b>{p.emergency && ' · emergency ward'}<span className="block text-muted">{p.distance_km} km from the Sangam{p.address && ` · ${p.address}`}</span>
+              <Link className="link mr-4" to={`/map?to=${p.lat},${p.lon}&name=${encodeURIComponent(p.name!)}`}>Directions</Link>{p.phone && <a className="link" href={`tel:${p.phone}`}>{p.phone}</a>}</li>))}</ul>
           {hospitals.data?.length === 0 && <Empty>No hospitals are listed.</Empty>}
-          <p className="mt-3 text-xs text-stone-600">From OpenStreetMap. Trinetra does not know whether a hospital has beds.</p>
+          <p className="mt-3 text-xs text-muted">From OpenStreetMap. Trinetra does not know whether a hospital has beds.</p>
         </Card>
       </div>
-    </Page>
-  );
+    </Page>);
 }
 
 function Request({ onSent }: { onSent: (saved: Saved) => void }) {
+  const { user } = useSession();
   const [place, setPlace] = useState<Picked | null>(null);
+  const [notes, setNotes] = useState(false);
   const { busy, error, run } = useAction();
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    const details = [form.get('details'), notes && user?.medical_notes && `Medical notes: ${user.medical_notes}`,
+      notes && user?.emergency_phone && `Family contact: ${user.emergency_name ?? ''} ${user.emergency_phone}`].filter(Boolean).join('. ').slice(0, 500);
     if (place) void run(async () => onSent(await api<Saved>('/sos', { json: {
-      need: form.get('need'), phone: form.get('phone'), name: form.get('name') || null, details: form.get('details') || null,
+      need: form.get('need'), phone: form.get('phone'), name: form.get('name') || null, details: details || null,
       people: Number(form.get('people')), lat: place.at[0], lon: place.at[1] } })));
   };
   return (
-    <Card title="Send a request to the medical team"><form className="space-y-4" onSubmit={submit}>
-      <Field label="What do you need?"><select name="need" className="field">{NEEDS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></Field>
+    <Card title="Send a request to the medical team" icon={Ambulance}><form className="space-y-4" onSubmit={submit}>
+      <Field label="What do you need?"><Select name="need" options={SOS_NEEDS} /></Field>
       <PlacePicker label="Where are you?" value={place} onChange={setPlace} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Phone number"><input name="phone" type="tel" className="field" required minLength={5} maxLength={25} pattern="[0-9+\(\)\-\s]+" /></Field>
-        <Field label="People who need help"><input name="people" type="number" className="field" min={1} max={1000} defaultValue={1} required /></Field></div>
-      <Field label="Your name (optional)"><input name="name" className="field" maxLength={120} /></Field>
-      <Field label="What happened? (optional)"><textarea name="details" className="field" rows={2} maxLength={500} /></Field>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Phone number"><Input name="phone" type="tel" required minLength={5} maxLength={25} pattern="[0-9+\(\)\-\s]+" defaultValue={user?.phone ?? ''} /></Field>
+        <Field label="People who need help"><Input name="people" type="number" min={1} max={1000} defaultValue={1} required /></Field></div>
+      <Field label="Your name (optional)"><Input name="name" maxLength={120} defaultValue={user?.name} /></Field>
+      <Field label="What happened? (optional)"><Textarea name="details" rows={2} maxLength={300} /></Field>
+      {(user?.medical_notes || user?.emergency_phone) && <Checkbox checked={notes} onChange={(e) => setNotes(e.target.checked)} label="Send my medical notes and family contact too" hint="From your profile. Leave this off when you ask for someone else." />}
       {error && <Notice kind="error">{error} If it is urgent, call 112.</Notice>}
-      {!place && <p className="text-sm text-stone-600">Choose where you are to send the request.</p>}
-      <button className="btn btn-danger w-full" disabled={busy || !place}><Ambulance size={18} aria-hidden /> Send request</button>
-    </form></Card>
-  );
+      {!place && <p className="text-sm text-muted">Choose where you are to send the request.</p>}
+      <Button type="submit" variant="danger" size="lg" className="w-full" busy={busy} disabled={!place}><Ambulance size={19} aria-hidden /> Send request</Button>
+    </form></Card>);
 }
 
 function Track({ saved, clear }: { saved: Saved; clear: () => void }) {
-  const headers = { 'X-Sos-Token': saved.token };
+  const headers: Record<string, string> = saved.token ? { 'X-Sos-Token': saved.token } : {};
   const { data, error, reload } = useApi<Sos>(`/sos/${saved.reference}`, 10_000, headers);
+  const { confirm } = useFeedback();
   const action = useAction();
-  if (!data) return <Card title="Your request">{error ? <><Notice kind="error">{error}</Notice><button type="button" className="btn btn-secondary mt-3" onClick={clear}>New request</button></> : <Loading />}</Card>;
+  if (!data) return <Card title="Your request">{error ? <><Notice kind="error">{error}</Notice><Button variant="secondary" className="mt-3" onClick={clear}>New request</Button></> : <Loading />}</Card>;
   const closed = ['completed', 'cancelled'].includes(data.status);
+  const cancel = async () => {
+    if (await confirm({ title: 'Cancel this request?', text: 'The medical team stops working on it.', action: 'Cancel request', danger: true }))
+      await action.run(async () => { await api(`/sos/${saved.reference}`, { method: 'DELETE', headers }); reload(); });
+  };
   return (
-    <Card title={`Request ${data.reference}`}>
-      {data.status === 'requested' && <div className="mb-4"><Notice kind="warning">Waiting for the team to answer. If it is urgent, call 112 now.</Notice></div>}
+    <Card title={`Request ${data.reference}`} icon={Ambulance}>
+      {data.status === 'requested' && <Notice kind="warning" className="mb-4">Waiting for the team to answer. If it is urgent, call 112 now.</Notice>}
+      {data.ambulance && !closed && <p className="mb-4 rounded-xl bg-brand-soft p-4 text-brand"><b className="font-display text-xl">{data.ambulance}</b>{data.eta_minutes !== null && data.status === 'dispatched' && <span className="block text-sm">About {data.eta_minutes} minutes when it was sent</span>}</p>}
       {data.status === 'cancelled' ? <Notice>This request was cancelled.</Notice> : (
         <ol className="space-y-3">{STEPS.map(([status, text]) => {
           const done = data.history.find((h) => h.status === status);
-          return <li key={status} className={`flex items-center gap-3 text-sm ${done ? '' : 'text-stone-500'}`}>
-            <span className={`grid size-6 place-items-center rounded-full ${done ? 'bg-green-700 text-white' : 'border-2 border-stone-300'}`}>{done && <Check size={14} aria-label="Done" />}</span>
-            <span className={status === data.status ? 'font-semibold' : ''}>{text}</span>{done && <span className="ml-auto text-stone-600">{dateTime(done.at)}</span>}</li>;
+          return <li key={status} className={cn('flex items-center gap-3 text-sm', !done && 'text-muted')}>
+            <span className={cn('grid size-7 place-items-center rounded-full', done ? 'bg-brand text-on-brand' : 'border-2 border-line-strong')}>{done && <Check size={15} aria-label="Done" />}</span>
+            <span className={status === data.status ? 'font-semibold' : ''}>{text}</span>{done && <span className="ml-auto text-muted">{dateTime(done.at)}</span>}</li>;
         })}</ol>)}
-      {data.ambulance && !closed && <p className="mt-4 rounded-lg bg-stone-50 p-3">Ambulance <b>{data.ambulance}</b>{data.eta_minutes !== null && data.status === 'dispatched' && `, about ${data.eta_minutes} minutes when sent`}</p>}
-      {action.error && <Notice kind="error">{action.error}</Notice>}
-      <div className="mt-5">{closed ? <button type="button" className="btn btn-primary" onClick={clear}>New request</button>
-        : data.status !== 'arrived' && <button type="button" className="btn btn-secondary" disabled={action.busy} onClick={() => confirm('Cancel this request?') && void action.run(async () => { await api(`/sos/${saved.reference}`, { method: 'DELETE', headers }); reload(); })}>Cancel request</button>}</div>
-    </Card>
-  );
+      {action.error && <Notice kind="error" className="mt-4">{action.error}</Notice>}
+      <div className="mt-5">{closed ? <Button onClick={clear}>New request</Button>
+        : data.status !== 'arrived' && <Button variant="secondary" disabled={action.busy} onClick={() => void cancel()}>Cancel request</Button>}</div>
+    </Card>);
 }
