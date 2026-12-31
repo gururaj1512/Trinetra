@@ -2,89 +2,117 @@
 
 Interactive documentation is at `/api/docs` while the server runs. All paths start with `/api`.
 
-- **Staff** endpoints use the session cookie from `POST /api/session`. *Medical* means the medical team or control room. *Admin* means the control room only.
-- Reports, SOS requests and family groups use a private token returned once, sent as `X-Case-Token`, `X-Sos-Token` or `X-Member-Token`.
-- Errors are `{"detail": "message"}`. Status 503 means an outside source or a model is unavailable, and 429 means too many requests.
+- **Signed in** uses the `trinetra_session` cookie from `POST /api/session`.
+- A name such as `cases.view` is a permission. The [roles table](../README.md#roles) shows who has which. The server checks it on every request.
+- **Token or owner**: reports, SOS requests, problem reports and family groups made without an account return a private token once. Send it as
+  `X-Case-Token`, `X-Sos-Token`, `X-Incident-Token` or `X-Member-Token`. Records made while signed in belong to the account and need no token.
+- Errors are `{"detail": "message"}`. 401 means sign in first, 403 means the role may not do this, 429 means too many requests,
+  and 503 means an outside source or a model is unavailable.
 
 ## Public
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
-| GET | `/health` | Public | Health |
-| GET | `/event` | Public | Event |
-| GET | `/conditions` | Public | Get conditions |
-| GET | `/crowd` | Public | Get crowd |
-| GET | `/places` | Public | Get places |
-| GET | `/search` | Public | Search |
-| POST | `/route` | Public | Route |
-| POST | `/assistant` | Public | Ask |
+| GET | `/health` | Everyone | Is the server up |
+| GET | `/event` | Everyone | Event name, position and which options are on |
+| GET | `/conditions` | Everyone | Overall risk and each source with its age |
+| GET | `/crowd` | Everyone | Latest reading for each zone |
+| GET | `/places` | Everyone | Places of one kind around the event |
+| GET | `/search` | Everyone | Find a place by name |
+| POST | `/route` | Everyone | Walking, cycling or driving routes, calmer ones first |
+| GET | `/traffic/{z}/{x}/{y}.png` | Everyone | Traffic picture. 404 without a key |
+| POST | `/assistant` | Everyone | Ask the assistant |
 
-## Staff
-
-| Method | Path | Access | Purpose |
-| --- | --- | --- | --- |
-| POST | `/session` | Public | Sign in |
-| GET | `/session` | Public | Session |
-| DELETE | `/session` | Public | Sign out |
-| GET | `/alerts` | Medical | Alerts |
-| PATCH | `/alerts/{alert_id}` | Medical | Update alert |
-| GET | `/zones` | Public | Zones |
-| POST | `/zones` | Admin | Create zone |
-| PUT | `/zones/{zone_id}` | Admin | Update zone |
-| DELETE | `/zones/{zone_id}` | Admin | Delete zone |
-| GET | `/media/{name:path}` | Admin | Media |
-
-## Footage
+## Accounts
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
-| POST | `/analysis` | Admin | Start analysis |
-| GET | `/analysis` | Admin | List analyses |
-| GET | `/analysis/{job_id}` | Admin | Get analysis |
-| GET | `/cameras` | Admin | List cameras |
-| POST | `/cameras` | Admin | Create camera |
-| PUT | `/cameras/{camera_id}` | Admin | Update camera |
-| DELETE | `/cameras/{camera_id}` | Admin | Delete camera |
-| POST | `/cameras/{camera_id}/frame` | Admin | Push frame |
-| GET | `/cameras/{camera_id}/preview` | Admin | Camera preview |
+| GET | `/session` | Everyone | Who is signed in, or null |
+| POST | `/session` | Everyone | Sign in with email and password |
+| DELETE | `/session` | Everyone | Sign out |
+| POST | `/account` | Everyone | Create a pilgrim account |
+| PUT | `/account` | Signed in | Change name, phone, family contact and medical notes |
+| PUT | `/account/password` | Signed in | Change the password and sign out other devices |
+| POST | `/account/delete` | Signed in | Delete the account |
+| GET | `/me` | Signed in | Own reports, requests and family |
+| POST | `/me/claim` | Signed in | Add records made before signing in, with their private tokens |
+| GET | `/notifications` | Signed in | Notices and the unread count |
+| POST | `/notifications/read` | Signed in | Mark notices as read |
 
 ## Lost and found
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
-| POST | `/lost-found/photo-check` | Public | Check photo |
-| POST | `/lost-found/cases` | Public | Create case |
-| GET | `/lost-found/track/{reference}` | Token | Track |
-| DELETE | `/lost-found/track/{reference}` | Token | Withdraw |
-| GET | `/lost-found/cases` | Admin | List cases |
-| GET | `/lost-found/cases/{case_id}` | Admin | Get case |
-| PATCH | `/lost-found/cases/{case_id}` | Admin | Update case |
-| POST | `/lost-found/cases/{case_id}/photos` | Admin | Add photo |
-| PATCH | `/lost-found/sightings/{sighting_id}` | Admin | Review |
+| POST | `/lost-found/photo-check` | Everyone | Find the faces in a photo and rate them |
+| POST | `/lost-found/cases` | Everyone | Report a missing or found person |
+| GET | `/lost-found/track/{reference}` | Token or owner | Follow a report |
+| DELETE | `/lost-found/track/{reference}` | Token or owner | Withdraw it and delete the photos |
+| GET | `/lost-found/cases` | `cases.view` | Search reports |
+| GET | `/lost-found/cases/{case_id}` | `cases.view` | One report. Contact details need `cases.review` |
+| POST | `/lost-found/cases/{case_id}/tips` | `cases.view` | "I have seen this person" |
+| PATCH | `/lost-found/cases/{case_id}` | `cases.review` | Notes, reunited, closed |
+| POST | `/lost-found/cases/{case_id}/photos` | `cases.review` | Add a photo |
+| PATCH | `/lost-found/sightings/{sighting_id}` | `cases.review` | Confirm or reject a match |
 
-## Medical
+## SOS and medical
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
-| POST | `/sos` | Public | Create sos |
-| GET | `/sos/{reference}` | Token | Track sos |
-| DELETE | `/sos/{reference}` | Token | Cancel sos |
-| GET | `/medical/sos` | Medical | List sos |
-| PATCH | `/medical/sos/{sos_id}` | Medical | Update sos |
-| GET | `/medical/summary` | Medical | Summary |
-| GET | `/camps` | Public | Camps |
-| POST | `/camps` | Medical | Create camp |
-| PUT | `/camps/{camp_id}` | Medical | Update camp |
-| DELETE | `/camps/{camp_id}` | Medical | Delete camp |
+| POST | `/sos` | Everyone | Ask for help |
+| GET | `/sos/{reference}` | Token or owner | Follow the request |
+| DELETE | `/sos/{reference}` | Token or owner | Cancel it |
+| GET | `/medical/sos` | `sos.view` | List requests |
+| PATCH | `/medical/sos/{sos_id}` | `sos.manage` | Accept, send, arrive, complete or cancel |
+| GET | `/medical/sos/{sos_id}/camps` | `sos.manage` | Nearest open camps with driving time and free beds |
+| GET | `/medical/summary` | `sos.view` | Figures for the desk |
+| GET | `/camps` | Everyone | Medical camps |
+| POST, PUT, DELETE | `/camps`, `/camps/{camp_id}` | `camps.manage` | Manage camps and beds |
+
+## Problem reports
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/incidents` | Everyone | Report a problem, with an optional photo |
+| GET | `/incidents/track/{reference}` | Token or owner | Follow the report |
+| GET | `/incidents/public` | Everyone | Checked problems that matter for walking |
+| GET | `/incidents` | `incidents.work` | All for managers, own and free tasks for others |
+| PATCH | `/incidents/{incident_id}` | `incidents.work` | Take, assign, solve or dismiss |
+| GET | `/incidents/assignees` | `incidents.manage` | Who can take a task |
 
 ## Family
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
-| POST | `/family` | Public | Create |
-| POST | `/family/{code}/join` | Public | Join |
-| GET | `/family` | Token | View |
-| PUT | `/family/location` | Token | Share |
-| DELETE | `/family/location` | Token | Stop sharing |
-| DELETE | `/family/membership` | Token | Leave |
+| POST | `/family` | Everyone | Start a group |
+| POST | `/family/{code}/join` | Everyone | Join with the code |
+| GET | `/family` | Token or owner | See the group |
+| PUT, DELETE | `/family/location` | Token or owner | Share a location, or stop |
+| DELETE | `/family/membership` | Token or owner | Leave |
 
+## Control room
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/alerts` | `alerts.view` | Alerts this role may see |
+| PATCH | `/alerts/{alert_id}` | `alerts.manage` | Handle or resolve |
+| GET | `/zones` | Everyone | Zones and assembly points |
+| POST, PUT, DELETE | `/zones`, `/zones/{zone_id}` | `zones.manage` | Manage zones |
+| GET | `/media/{name}` | By file | A stored picture. Each kind of picture needs its own permission |
+| POST, GET | `/analysis`, `/analysis/{job_id}` | `footage.use` | Upload footage and read results |
+| GET, POST, PUT, DELETE | `/cameras`, `/cameras/{camera_id}` | `footage.use` | Manage cameras |
+| POST | `/cameras/{camera_id}/frame` | `footage.use` | Send one picture from a browser camera |
+| GET | `/cameras/{camera_id}/preview` | `footage.use` | Latest picture with the heatmap |
+
+## Administration
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/announcements` | Everyone | Announcements for this visitor |
+| POST, DELETE | `/announcements`, `/announcements/{announcement_id}` | `announcements.manage` | Publish or remove |
+| GET | `/admin/overview` | `overview.view` | Figures for the whole event |
+| GET | `/admin/export/{kind}.csv` | `exports.create` | Cases, SOS or problems without names and phones |
+| GET | `/admin/roles` | `users.manage` | What each role may do |
+| GET, POST, PATCH | `/admin/users`, `/admin/users/{user_id}` | `users.manage` | Manage accounts |
+| POST | `/admin/users/{user_id}/password` | `users.manage` | Give a temporary password |
+| GET | `/admin/audit` | `audit.view` | Activity log |
+| GET | `/admin/system` | `system.view` | Memory, disk, sources and keys |
