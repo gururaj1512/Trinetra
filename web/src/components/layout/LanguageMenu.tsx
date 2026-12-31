@@ -53,11 +53,11 @@ export default function LanguageMenu() {
     location.reload();
   };
   return (
-    <label className="notranslate flex items-center xl:order-2 gap-1 text-stone-700" title="Translated by Google">
+    <label className="notranslate flex items-center gap-1 text-muted" title="Translated by Google">
       <Languages size={18} aria-hidden />
       <span className="sr-only">Language</span>
-      <select value={language} onChange={(e) => choose(e.target.value)} className="w-18 bg-transparent xl:w-20 py-2 text-sm">
-        {LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+      <select value={language} onChange={(e) => choose(e.target.value)} className="w-19 rounded-lg bg-transparent py-2 text-sm text-ink">
+        {LANGUAGES.map(([code, name]) => <option key={code} value={code} className="bg-surface">{name}</option>)}
       </select>
     </label>
   );

@@ -1,4 +1,4 @@
-import type { Point } from '../components/Map';
+import type { Point } from '../components/map/Map';
 import { tilesAround } from './tiles';
 
 export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';

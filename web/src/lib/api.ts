@@ -46,10 +46,38 @@ export async function api<T>(path: string, { method, json, form, headers, signal
 export const mediaUrl = (name: string) => `/api/media/${name}`;
 
 export type Level = 'low' | 'moderate' | 'high' | 'critical';
-export type Role = 'admin' | 'medical';
+export type Role = 'pilgrim' | 'volunteer' | 'medical' | 'control' | 'admin';
+export type Permission =
+  | 'cases.view' | 'cases.review' | 'footage.use' | 'alerts.view' | 'alerts.manage' | 'zones.manage' | 'sos.view'
+  | 'sos.manage' | 'camps.manage' | 'incidents.work' | 'incidents.manage' | 'announcements.manage' | 'overview.view'
+  | 'exports.create' | 'users.manage' | 'audit.view' | 'system.view';
+export interface User {
+  id: number; name: string; email: string; phone: string | null; role: Role; emergency_name: string | null;
+  emergency_phone: string | null; medical_notes: string | null; created_at: string; must_change_password: boolean;
+  permissions: Permission[];
+}
+export interface Announcement {
+  id: number; title: string; body: string | null; severity: 'info' | 'warning' | 'critical';
+  audience: 'everyone' | 'staff'; author: string; created_at: string; expires_at: string | null;
+}
+export type IncidentStatus = 'new' | 'verified' | 'in_progress' | 'resolved' | 'dismissed';
+export interface Incident {
+  id: number; reference: string; kind: string; title: string; description: string; place: string | null; lat: number;
+  lon: number; photo: string | null; phone?: string | null; status: IncidentStatus; priority: 'normal' | 'urgent';
+  assigned_to: number | null; assignee: string | null; mine: boolean; created_at: string; updated_at: string;
+  history: { status: IncidentStatus; at: string; by?: string; note?: string | null }[];
+}
+export interface PublicIncident { kind: string; title: string; place: string | null; lat: number; lon: number; status: IncidentStatus; updated_at: string }
+export interface MySpace {
+  cases: { reference: string; kind: 'missing' | 'found'; status: string; name: string | null; place: string | null; created_at: string; confirmed: number; being_reviewed: number }[];
+  sos: { reference: string; need: string; status: SosStatus; ambulance: string | null; eta_minutes: number | null; created_at: string }[];
+  incidents: { reference: string; kind: string; place: string | null; status: IncidentStatus; created_at: string }[];
+  family: { name: string; code: string; members: number } | null;
+}
 
 export interface EventInfo {
   name: string; lat: number; lon: number; assistant: 'gemini' | 'built-in'; max_upload_mb: number; demo: boolean;
+  traffic: boolean; registration: boolean;
 }
 export interface Zone {
   id: number; name: string; kind: 'crowd' | 'assembly'; lat: number; lon: number; area_m2: number | null;
@@ -82,7 +110,7 @@ export interface Sighting {
   frames: number; start_seconds: number | null; end_seconds: number | null; seen_at: string | null;
   place: string | null; lat: number | null; lon: number | null; snapshot: string | null; face: string | null;
   status: 'pending' | 'confirmed' | 'rejected'; created_at: string; camera_name?: string | null;
-  case_name?: string | null; reference?: string;
+  case_name?: string | null; reference?: string; note?: string | null; reported_by?: string | null;
   other_id?: number | null; other_reference?: string | null; other_name?: string | null;
   other_contact?: string | null; other_phone?: string | null; other_photo?: string | null;
 }
@@ -114,6 +142,10 @@ export interface Conditions {
   score: number | null; level: Level | null; checked_at: string;
   factors: { name: string; score: number | null; reason: string }[];
   data: {
+    warnings?: { age_seconds: number; source: string; items: {
+      identifier: string; event: string; severity: string; headline: string | null; headline_hi: string | null;
+      instruction: string | null; sender: string | null; effective: string | null; expires: string }[] };
+    air?: { age_seconds: number; source: string; aqi: number; pm2_5: number; pm10: number; hours: { time: string; aqi: number }[] };
     weather?: {
       age_seconds: number; source: string;
       now: { temperature: number; feels_like: number; humidity: number; rain: number; wind: number; gusts: number;

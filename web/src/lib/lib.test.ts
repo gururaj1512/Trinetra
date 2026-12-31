@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { errorText } from './api';
+import { errorText, type User } from './api';
 import { matchCommand } from './commands';
 import { clock, distance, niceScale, timeAgo } from './format';
+import { workGroups } from './navigation';
 import { tilesAround } from './tiles';
 
 describe('matchCommand', () => {
   it.each([
     ['Go home', '/'], ['open lost and found', '/lost-found'], ['show me the map please', '/map'],
     ['I need an ambulance', '/sos'], ['open the medical dashboard', '/medical'], ['रास्ता दिखाओ', '/map'],
+    ['report a problem', '/report'], ['मौसम कैसा है', '/conditions'], ['open my space', '/account'],
     ['open chat', 'assistant'], ['sing a song', null], ['homework', null],
   ])('%s -> %s', (spoken, path) => expect(matchCommand(spoken)).toBe(path));
 });
@@ -30,8 +32,16 @@ describe('errorText', () => {
   it('explains field problems and hides server internals', () => {
     expect(errorText([{ loc: ['body', 'contact_phone'], msg: 'too short' }], 422)).toBe('contact phone: too short');
     expect(errorText(undefined, 500)).toMatch(/server had a problem/);
-    expect(errorText('Wrong role or password', 401)).toBe('Wrong role or password');
+    expect(errorText('Wrong email or password', 401)).toBe('Wrong email or password');
   });
+});
+
+it('the staff menu holds only what the role may open', () => {
+  const menu = (permissions: string[]) => workGroups({ role: 'volunteer', permissions } as unknown as User)
+    .flatMap((group) => group.items.map((item) => item.to));
+  expect(menu(['cases.view', 'incidents.work'])).toEqual(['/lost-found?tab=review', '/incidents']);
+  expect(menu([])).toEqual([]);
+  expect(workGroups(null)).toEqual([]);
 });
 
 it('offline tiles cover the area around a point at every zoom level', () => {
