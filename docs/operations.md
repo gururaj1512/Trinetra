@@ -51,6 +51,7 @@ The full list, with defaults, is in `backend/app/config.py`. Prefix each name wi
 | `SECURE_COOKIES` | false | Set to true behind HTTPS |
 | `DEMO_MODE` | false | For public demonstrations. Shows a notice on every page and deletes what visitors enter after about a day |
 | `GEMINI_API_KEY`, `TOMTOM_API_KEY` | empty | Optional extras, see [API keys](api-keys.md) |
+| `GEMINI_MODEL` | `gemini-flash-lite-latest` | A slower model makes visitors wait. The app gives up after 8 seconds |
 | `STUN_URLS` | Cloudflare's free server | Tells each browser its public address for video calls |
 | `TURN_HOST`, `TURN_SECRET` | empty | Your own relay for video calls. The server setup script fills them in |
 | `EVENT_NAME`, `EVENT_LAT`, `EVENT_LON` | Mahakumbh, Prayagraj | Move the event. Then also set `RIVER_LAT` and `RIVER_LON` |

@@ -237,6 +237,8 @@ Temples, ghats and other places of worship within 6 km of the Sangam, with searc
 ### Assistant, voice and languages
 
 The assistant answers in English and Hindi from live data and opens the right page. With a free Gemini key it answers in 11 languages.
+Emergency numbers are always in view. A message that looks like an emergency gets a fixed answer with 112, 108 and a video call to a doctor at once,
+and is not sent to Gemini. This uses word lists that can miss something, so it does not replace calling 112.
 Voice navigation and spoken answers use the browser and need microphone permission. The language menu translates pages with Google Translate,
 which loads only after a language is chosen. Names, phone numbers and notes are not translated.
 
@@ -350,7 +352,7 @@ The first version ran seven separate services that did not share data. See [arch
 | Command | Purpose |
 | --- | --- |
 | `scripts/dev.sh --demo` | Server and web page with live updates, and invented records |
-| `scripts/check.sh` | Linters, 129 server tests, 17 web tests and the web build |
+| `scripts/check.sh` | Linters, 178 server tests, 17 web tests and the web build |
 
 GitHub runs the same checks on every pull request.
 
