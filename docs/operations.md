@@ -51,6 +51,8 @@ The full list, with defaults, is in `backend/app/config.py`. Prefix each name wi
 | `SECURE_COOKIES` | false | Set to true behind HTTPS |
 | `DEMO_MODE` | false | For public demonstrations. Shows a notice on every page and deletes what visitors enter after about a day |
 | `GEMINI_API_KEY`, `TOMTOM_API_KEY` | empty | Optional extras, see [API keys](api-keys.md) |
+| `STUN_URLS` | Cloudflare's free server | Tells each browser its public address for video calls |
+| `TURN_HOST`, `TURN_SECRET` | empty | Your own relay for video calls. The server setup script fills them in |
 | `EVENT_NAME`, `EVENT_LAT`, `EVENT_LON` | Mahakumbh, Prayagraj | Move the event. Then also set `RIVER_LAT` and `RIVER_LON` |
 | `INFERENCE_THREADS` | 2 | CPU threads for models |
 | `MODEL_IDLE_SECONDS` | 180 | Free model memory after this long without use |
@@ -81,8 +83,9 @@ See [deployment](deployment.md) for a public server with HTTPS, step by step, an
 - Reporters must agree before photos are used, and can withdraw at any time.
 - The control room and administrators see reports with contact details. Volunteers see open reports without the reporter's name and phone number.
 - Families see confirmed matches, never another person's contact details.
+- Video calls are encrypted between the two browsers and never recorded. The call list keeps the reason, notes, advice, phone number and place for 30 days. The two sides can see each other's network address.
 - Passwords are stored as scrypt hashes. A sign-in is a random token, and only its hash is stored.
-- People can delete their account themselves. Their lost and found reports and family membership go with it. SOS and problem reports stay as records without the account, and closed SOS records are deleted after 30 days.
+- People can delete their account themselves. Their lost and found reports and family membership go with it. SOS requests, video calls and problem reports stay as records without the account. Closed SOS requests and calls are deleted after 30 days.
 - The activity log records who changed what for 90 days. It holds no photos or medical notes.
 - Route requests send two locations to the routing service. They are not stored or logged here.
 - The database is not encrypted. Protect the disk it is on.
@@ -95,4 +98,5 @@ See [deployment](deployment.md) for a public server with HTTPS, step by step, an
 | "Too many attempts" | Wait 5 minutes. This slows down password guessing |
 | "Model is not installed" | Run `.venv/bin/python -m app.vision.models` in `backend/` |
 | No location or camera | Use `localhost` or HTTPS, and allow it in the browser |
+| A video call rings but stays on "Connecting" | One of the networks blocks direct video. Set up the relay, see [deployment](deployment.md#video-calls) |
 | Places or routes unavailable | The public servers may be busy. Try again after a minute |

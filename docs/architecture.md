@@ -36,6 +36,7 @@ deploy/            server setup
 | One job at a time | Keeps memory and heat predictable on a small computer |
 | Sessions in the database | An administrator can end a sign-in at once, and roles change without signing in again |
 | Passwords hashed on one thread | Each hash needs 16 MB on purpose. 12 sign-ins at once now add 20 MB instead of 130 MB |
+| Video directly between browsers (WebRTC) | The server passes on a few short messages and never carries or stores the video |
 | Radix UI and Tailwind CSS | Accessible dialogs, menus and tabs, with one set of colours for light and dark |
 
 Because state lives in one process and one file, run one server only. Several servers would need PostgreSQL and a shared queue.
@@ -72,6 +73,41 @@ sequenceDiagram
   Volunteer->>Trinetra: Solved
   Trinetra->>Pilgrim: Notice: solved
 ```
+
+## An emergency video call
+
+```mermaid
+sequenceDiagram
+  actor Caller as Patient or volunteer
+  participant Trinetra
+  actor A as Doctor A
+  actor B as Doctor B
+  Caller->>Trinetra: Start the call
+  par rings for everyone on duty and free
+    Trinetra->>A: Incoming call
+  and
+    Trinetra->>B: Incoming call
+  end
+  A->>Trinetra: Pick up
+  B->>Trinetra: Pick up, a moment later
+  Trinetra->>A: The call is yours
+  Trinetra->>B: Doctor A already took this call
+  Caller->>Trinetra: Connection offer
+  Trinetra->>A: Connection offer
+  A->>Trinetra: Connection answer
+  Trinetra->>Caller: Connection answer
+  Caller<<->>A: Picture and sound, encrypted, directly or through the relay
+```
+
+Ringing and connection messages travel over WebSockets, and who is connected is kept in memory. The call itself is a row in the database.
+Picking up is one database update that succeeds only while the call still rings, so two people can never both get it.
+
+| Situation | What happens |
+| --- | --- |
+| Nobody picks up | Missed after 60 seconds, or after 3 minutes while everyone on duty is in another call |
+| The caller closes the page while it rings | The call ends after 20 seconds |
+| The connection breaks during the call | It reconnects by itself. The call ends when one side is gone for 60 seconds |
+| The server restarts | Browsers reconnect, and the call goes on |
 
 ## Official warnings
 
@@ -131,6 +167,8 @@ erDiagram
   USERS ||--o{ SESSIONS : "signs in"
   USERS |o--o{ CASES : reports
   USERS |o--o{ SOS : requests
+  USERS |o--o{ CALLS : "starts or answers"
+  CALLS |o--o| SOS : "leads to"
   USERS |o--o{ INCIDENTS : "reports or solves"
   USERS ||--o{ NOTIFICATIONS : receives
 ```

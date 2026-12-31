@@ -4,8 +4,8 @@ Interactive documentation is at `/api/docs` while the server runs. All paths sta
 
 - **Signed in** uses the `trinetra_session` cookie from `POST /api/session`.
 - A name such as `cases.view` is a permission. The [roles table](../README.md#roles) shows who has which. The server checks it on every request.
-- **Token or owner**: reports, SOS requests, problem reports and family groups made without an account return a private token once. Send it as
-  `X-Case-Token`, `X-Sos-Token`, `X-Incident-Token` or `X-Member-Token`. Records made while signed in belong to the account and need no token.
+- **Token or owner**: reports, SOS requests, video calls, problem reports and family groups made without an account return a private token once. Send it as
+  `X-Case-Token`, `X-Sos-Token`, `X-Call-Token`, `X-Incident-Token` or `X-Member-Token`. Records made while signed in belong to the account and need no token.
 - Errors are `{"detail": "message"}`. 401 means sign in first, 403 means the role may not do this, 429 means too many requests,
   and 503 means an outside source or a model is unavailable.
 
@@ -68,6 +68,25 @@ Interactive documentation is at `/api/docs` while the server runs. All paths sta
 | GET | `/camps` | Everyone | Medical camps |
 | POST, PUT, DELETE | `/camps`, `/camps/{camp_id}` | `camps.manage` | Manage camps and beds |
 
+## Video calls
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/calls/duty` | Everyone | How many of the medical team are on duty and free |
+| PUT | `/calls/duty` | `calls.answer` | Go on or off duty |
+| POST | `/calls` | Everyone | Start a call. It rings for everyone on duty |
+| GET | `/calls` | `sos.view` | Call list and figures |
+| GET | `/calls/{reference}` | Caller or the doctor in the call | Follow the call |
+| GET | `/calls/{reference}/ice` | Caller or the doctor in the call | Servers that help the two browsers connect |
+| POST | `/calls/{reference}/answer` | `calls.answer` | Pick up. 409 if someone else was faster |
+| POST | `/calls/{reference}/end` | Caller or the doctor in the call | Hang up |
+| PATCH | `/calls/{reference}` | `calls.answer` | Write advice, or mark as called back |
+| POST | `/calls/{reference}/sos` | Caller or the doctor in the call | Make an ambulance request from the call |
+| WebSocket | `/calls/team` | `calls.answer` | Ringing calls, live |
+| WebSocket | `/calls/{reference}/line` | Caller or the doctor in the call | State of the call and connection messages |
+
+The first message on a line is `{"token": "..."}`, or `{}` with a session. Closing code 4001 means that the call was opened in a newer page.
+
 ## Problem reports
 
 | Method | Path | Access | Purpose |
@@ -110,7 +129,7 @@ Interactive documentation is at `/api/docs` while the server runs. All paths sta
 | GET | `/announcements` | Everyone | Announcements for this visitor |
 | POST, DELETE | `/announcements`, `/announcements/{announcement_id}` | `announcements.manage` | Publish or remove |
 | GET | `/admin/overview` | `overview.view` | Figures for the whole event |
-| GET | `/admin/export/{kind}.csv` | `exports.create` | Cases, SOS or problems without names and phones |
+| GET | `/admin/export/{kind}.csv` | `exports.create` | Cases, SOS, video calls or problems without names and phones |
 | GET | `/admin/roles` | `users.manage` | What each role may do |
 | GET, POST, PATCH | `/admin/users`, `/admin/users/{user_id}` | `users.manage` | Manage accounts |
 | POST | `/admin/users/{user_id}/password` | `users.manage` | Give a temporary password |

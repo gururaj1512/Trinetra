@@ -38,10 +38,11 @@ Each person has their own account, home page and menu. The server checks the rol
 | | Visitor or pilgrim | Volunteer | Medical team | Control room | Administrator |
 | --- | :---: | :---: | :---: | :---: | :---: |
 | Report a missing or found person, send an SOS, report a problem | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Start an emergency video call | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Map, conditions, family group, assistant | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Take and solve problems | | ✓ | ✓ | ✓ | ✓ |
 | Look through open reports and add "I have seen this person" | | ✓ | | ✓ | ✓ |
-| Answer SOS requests, send ambulances, manage camps | | | ✓ | | ✓ |
+| Answer video calls and SOS requests, send ambulances, manage camps | | | ✓ | | ✓ |
 | Confirm matches, see contact details | | | | ✓ | ✓ |
 | Cameras, footage, zones, alerts, announcements, figures | | | | ✓ | ✓ |
 | Accounts, exports, activity log, system status | | | | | ✓ |
@@ -89,6 +90,59 @@ free beds, sends an ambulance and records each step. The person watches the prog
 | <img src="docs/images/sos-phone.webp" width="260" alt="SOS on a phone"> | ![Medical desk](docs/images/medical.webp) |
 
 Pilgrims can store medical notes and a family contact in their profile, and choose on each SOS whether to send them.
+
+### Video call with a doctor
+
+Anyone can start an emergency video call, with or without an account. It rings for every medical team member who is on duty and free, at the same
+moment. The first one to pick up gets the call, and it stops ringing for the others.
+
+```mermaid
+flowchart LR
+  P[Patient or relative] --> C[Start the call]
+  V[Volunteer next to the patient] --> C
+  C --> R[Rings for every free<br/>medical team member on duty]
+  R -- first to pick up --> T[Video call]
+  R -- nobody within a minute --> M[Missed: number on the<br/>call-back list, ambulance offered]
+  T --> A[Written advice]
+  T --> S[Ambulance request<br/>on the medical desk]
+```
+
+**1. The patient calls.** They choose what is wrong and see how many of the team are free.
+
+| Start | Ringing | In the call | Afterwards |
+| --- | --- | --- | --- |
+| <img src="docs/images/call-start.webp" width="200" alt="Starting a call on a phone"> | <img src="docs/images/call-ringing.webp" width="200" alt="Waiting while it rings"> | <img src="docs/images/call-patient.webp" width="200" alt="The patient sees the doctor and the advice"> | <img src="docs/images/call-after.webp" width="200" alt="Advice and ambulance after the call"> |
+
+**2. The medical team's screens ring**, on whichever page of Trinetra they have open. Two people pressing "Pick up" together is safe: one gets the call,
+and the other reads who took it.
+
+![Incoming call](docs/images/call-incoming.webp)
+
+**3. The doctor sees and hears the patient**, writes advice that the caller keeps, and can request an ambulance without leaving the call.
+
+![The doctor's side of the call](docs/images/call-doctor.webp)
+
+**4. A volunteer can go to the patient and call for them.** The phone then starts with the back camera, to show the injury.
+Every open problem also has a button, "Someone is hurt: call a doctor", that starts this call with the place filled in.
+
+| Volunteer starts | Volunteer in the call | What the doctor sees |
+| --- | --- | --- |
+| <img src="docs/images/call-volunteer-start.webp" width="200" alt="Volunteer starts a call"> | <img src="docs/images/call-volunteer.webp" width="200" alt="Volunteer in the call"> | ![The doctor sees the injury](docs/images/call-doctor-volunteer.webp) |
+
+**5. Nobody is forgotten.** An unanswered call goes to the call-back list, and the caller can ask for an ambulance with one tap.
+Medical team members switch "On duty for video calls" on and off themselves.
+
+| Nobody picked up | Call list on the medical desk |
+| --- | --- |
+| <img src="docs/images/call-missed.webp" width="200" alt="Nobody could pick up"> | ![Call list](docs/images/call-list.webp) |
+
+Picture and sound are encrypted and never recorded. They go directly between the two browsers, or through your own relay server when a mobile network
+blocks that. A page reload or a short loss of connection does not end the call.
+
+- The medical team must have Trinetra open in a browser. A closed page cannot ring.
+- The camera works on `localhost` and over HTTPS only.
+- It connects people. It does not check whether an account belongs to a real doctor, so an administrator must do that before giving the role.
+- For a life in danger, call 108 or 112 first.
 
 ### Report a problem
 
@@ -194,6 +248,7 @@ which loads only after a language is chosen. Names, phone numbers and notes are 
 
 People in the screenshots are from openly licensed photos ([sources](backend/tests/fixtures/SOURCES.md)), and all names, reports and phone numbers are invented.
 The records in them have nothing to do with the people shown. Camera pictures are still photos played as a camera feed.
+The people in the video call pictures are drawings, played as the camera of a test browser. The calls themselves were real ones between separate browsers.
 The firearm photo in the footage picture is by Evdpnl and the street photo by George E. Koronaios, both
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), resized and placed inside a video frame or a camera feed.
 
@@ -242,6 +297,7 @@ flowchart LR
     A[FastAPI<br/>sign-in and roles]
     J[Footage queue]
     C[Camera loop]
+    L[Video call switchboard]
     H[Cleanup, conditions<br/>and warnings]
     D[(SQLite)]
   end
@@ -250,6 +306,8 @@ flowchart LR
   P --> A
   S --> A
   A --> D
+  A --> L
+  P <-. "call: picture and sound" .-> S
   A --> J
   J --> V
   C --> V
@@ -273,7 +331,7 @@ The first version ran seven separate services that did not share data. See [arch
 - Detections are hints for a person to check. They miss things and make mistakes. See the [measurements](docs/models.md).
 - Trinetra shows official warnings but is not an official warning service.
 - An SOS request reaches staff only if someone is watching the medical desk. In danger, call 112.
-- Notices appear inside the website. Trinetra sends no email, SMS or phone push messages.
+- Notices and video calls appear inside the website. Trinetra sends no email, SMS or phone push messages, so a closed page does not ring.
 - The satellite picture is from the day before and shows the region, not single streets.
 - It has not been used at a real event, and it is not deployed yet.
 
@@ -292,7 +350,7 @@ The first version ran seven separate services that did not share data. See [arch
 | Command | Purpose |
 | --- | --- |
 | `scripts/dev.sh --demo` | Server and web page with live updates, and invented records |
-| `scripts/check.sh` | Linters, 117 server tests, 17 web tests and the web build |
+| `scripts/check.sh` | Linters, 127 server tests, 17 web tests and the web build |
 
 GitHub runs the same checks on every pull request.
 
