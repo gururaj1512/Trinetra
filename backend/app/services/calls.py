@@ -50,6 +50,7 @@ _lock = threading.RLock()
 _team: dict[int, set[Line]] = {}
 _sides: dict[tuple[int, str], Line] = {}
 _left: dict[tuple[int, str], float] = {}
+_queue: dict[str, datetime] = {}  # "last_full": when everyone on duty was last seen in a call
 
 
 def is_on_duty(user: dict) -> bool:
@@ -204,14 +205,23 @@ def _gone(call_id: int, side: str) -> float:
         return now - _left.setdefault((call_id, side), now)
 
 
+def _unanswered(call: dict, all_busy: bool) -> bool:
+    """A call may wait in the queue, and still rings for the full time once somebody is free."""
+    now, start = datetime.now(UTC), datetime.fromisoformat(call["created_at"])
+    if all_busy:
+        return now - start > timedelta(seconds=QUEUE_SECONDS)
+    return now - max(start, _queue.get("last_full", start)) > timedelta(seconds=RING_SECONDS)
+
+
 def sweep() -> None:
     """Close calls that nobody answered, and calls whose people are gone."""
     team = duty()
-    patience = QUEUE_SECONDS if team["on_duty"] and not team["free"] else RING_SECONDS
-    too_long = (datetime.now(UTC) - timedelta(seconds=patience)).isoformat(timespec="seconds")
+    all_busy = bool(team["on_duty"] and not team["free"])
+    if all_busy:
+        _queue["last_full"] = datetime.now(UTC)
     for call in db.rows("SELECT * FROM calls WHERE status IN ('ringing', 'active')"):
         if call["status"] == "ringing":
-            if call["created_at"] < too_long:
+            if _unanswered(call, all_busy):
                 finish(call, "missed", "nobody")
             elif _gone(call["id"], "caller") > HANG_UP_SECONDS:
                 finish(call, "cancelled", "caller")

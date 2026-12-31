@@ -6,7 +6,7 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import db
-from ..security import MaybeUser, new_reference, new_token, owns, rate_limit, require
+from ..security import MaybeUser, limit_phone, new_reference, new_token, owns, rate_limit, require
 from ..services import places
 from ..services.alerts import raise_alert, resolve
 from ..services.conditions import distance_km
@@ -70,8 +70,9 @@ def open_sos(values: dict, token_hash: str, user_id: int | None) -> str:
     return reference
 
 
-@router.post("/sos", status_code=201, dependencies=[rate_limit("sos", 6, 300)])
+@router.post("/sos", status_code=201, dependencies=[rate_limit("sos", 60, 300)])
 def create_sos(body: SosIn, user: MaybeUser) -> dict:
+    limit_phone("sos", body.phone, 6, 300)
     token, token_hash = new_token()
     return {"reference": open_sos(body.model_dump(), token_hash, user["id"] if user else None), "token": token}
 

@@ -84,7 +84,7 @@ export default function TeamCalls({ children }: { children: ReactNode }) {
             <div className="grid grid-cols-2 gap-3">
               <Button variant="secondary" size="lg" onClick={() => setIgnored([...ignored, call.reference])}><X size={18} aria-hidden /> Not now</Button>
               <Button size="lg" busy={busy} onClick={answer} autoFocus><PhoneCall size={18} aria-hidden /> Pick up</Button></div>
-            <p className="mt-3 text-center text-xs text-muted">{waiting.length > 1 ? `${waiting.length - 1} more waiting. ` : ''}The first person to pick up takes the call. It keeps ringing for the others.</p>
+            <p className="mt-3 text-center text-xs text-muted">{waiting.length > 1 ? `${waiting.length - 1} more waiting. ` : ''}If you choose "Not now", it keeps ringing for the others.</p>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>}
