@@ -14,7 +14,8 @@ passed\ out|not\ (waking|responding|moving)|(won't|wont|doesn't|cannot|can't)\ w
 sunstroke|seizures?|convuls\w*|epilep\w*|pains?|painful|(chest|heart)\ (is\ )?(tight|hurt|pain|ach)\w*|chok(e|es|ed|ing)
 suffocat\w*|breathless\w*|breath(ing|e)?|snake\w*|scorpion|bitten|drown\w*|burn(t|ed|s|ing)?|on\ fire|fire|poison\w*
 overdose|electrocut\w*|electric\ shock|fell|fallen\ (down|on|off|from|into)|broken\ (arm|leg|bone|hand|foot|hip|neck)
-fractur\w*|trampl\w*|crushed|dying|(?<!phone\ )(?<!battery\ )(?<!mobile\ )died|is\ dead|suicide|kill\ (myself|himself|herself)|stabb?ed|shot
+fractur\w*|trampl\w*|crushed|dying|(?<!phone\ )(?<!battery\ )(?<!mobile\ )died|is\ dead
+suicide|kill\ (myself|himself|herself)|stabb?ed|shot
 attacked|assault\w*|guns?|knife|knives|weapons?|bombs?|shooting
 in\ labou?r|giving\ birth|water\ broke
 molest\w*|raped?|kidnap\w*|vomit\w*|dizz\w*|fever|(feel|feeling|is|am|very)\ (sick|ill|unwell)|allergic|labou?r\ pains?
