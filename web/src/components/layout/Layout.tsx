@@ -72,18 +72,20 @@ export default function Layout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3">Skip to content</a>
       <header className="sticky top-0 z-30 border-b border-line bg-surface">
         <div className={cn('mx-auto flex items-center gap-1 px-3 py-2 sm:px-6', !staff && 'max-w-7xl lg:px-8')}>
-          <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Menu" onClick={() => setDrawer(true)}><MenuIcon size={22} /></Button>
+          <Button variant="ghost" size="icon" className={staff ? 'lg:hidden' : 'xl:hidden'} aria-label="Menu" onClick={() => setDrawer(true)}><MenuIcon size={22} /></Button>
           <Link to={user && staff ? ROLE_HOME[user.role] : '/'} className="mr-3 flex items-center gap-2">
             <img src={om} alt="" width={34} height={34} className="size-8.5" />
             <span className="notranslate font-display text-2xl leading-none font-semibold max-[380px]:hidden">Trinetra</span>
           </Link>
           {!staff && (
-            <nav aria-label="Main" className="hidden lg:flex">
+            <nav aria-label="Main" className="hidden xl:flex">
               {PUBLIC_ITEMS.slice(0, 6).map(({ to, text }) => (
                 <Link key={to} to={to} aria-current={current(to) ? 'page' : undefined}
                   className={cn('rounded-lg px-2.5 py-2 text-sm font-medium whitespace-nowrap', current(to) ? 'bg-brand-soft text-brand' : 'hover:bg-sunken')}>{text}</Link>))}
             </nav>)}
           <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+            {canListen && <Button variant="ghost" size="icon" className="max-lg:hidden" onClick={() => void command()} aria-label="Voice navigation" title="Voice navigation"><Mic size={19} /></Button>}
+            <Button variant="ghost" size="icon" className="max-lg:hidden" onClick={() => setChat(true)} aria-label="Open assistant" title="Assistant"><Bot size={20} /></Button>
             <LanguageMenu />
             <Button variant="ghost" size="icon" onClick={toggle} aria-label={dark ? 'Use light colours' : 'Use dark colours'} className="max-sm:hidden">{dark ? <Sun size={19} /> : <Moon size={19} />}</Button>
             {user && <Bell />}
@@ -135,10 +137,6 @@ export default function Layout() {
             <p role="status" className="flex max-w-72 items-start gap-2 rounded-lg bg-ink p-3 text-sm text-canvas">
               {voice} <button type="button" onClick={() => setVoice(null)} aria-label="Dismiss"><X size={16} /></button>
             </p>)}
-          <div className="hidden gap-2 lg:flex">
-            {canListen && <Button variant="secondary" size="icon" className="size-12 rounded-full shadow-lg" onClick={() => void command()} aria-label="Voice navigation" title="Voice navigation"><Mic size={20} /></Button>}
-            <Button size="icon" className="size-12 rounded-full shadow-lg" onClick={() => setChat(true)} aria-label="Open assistant" title="Assistant"><Bot size={22} /></Button>
-          </div>
         </div>)}
     </>);
 }

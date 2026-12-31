@@ -1,6 +1,6 @@
 import { FileSearch, HeartHandshake, KeyRound, ShieldCheck, Siren, TriangleAlert, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CaseStatusDialog } from '../components/CaseStatus';
 import { IncidentStatusDialog } from '../components/IncidentStatus';
 import { Badge, Button, Card, Dialog, Empty, Field, Input, Loading, Notice, Page, Tabs, Textarea, useFeedback } from '../components/ui';
@@ -88,7 +88,6 @@ function Profile({ user }: { user: User }) {
 function Security({ user }: { user: User }) {
   const { setUser } = useSession();
   const { toast } = useFeedback();
-  const navigate = useNavigate();
   const { busy, error, run } = useAction();
   const removal = useAction();
   const [leaving, setLeaving] = useState(false);
@@ -105,7 +104,7 @@ function Security({ user }: { user: User }) {
   const remove = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const password = new FormData(e.currentTarget).get('password');
-    void removal.run(async () => { await api('/account/delete', { json: { password } }); setUser(null); void navigate('/'); });
+    void removal.run(async () => { await api('/account/delete', { json: { password } }); window.location.assign('/'); });
   };
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">

@@ -43,7 +43,7 @@ export default function Home() {
             <Link key={to} to={to} className={`group flex min-h-36 flex-col rounded-2xl p-4 shadow-card transition-transform hover:-translate-y-0.5 sm:p-5 ${color}`}>
               <Icon size={28} aria-hidden />
               <span className="mt-auto flex items-center justify-between gap-2 pt-4 font-display text-xl leading-tight font-semibold sm:text-2xl">{title}<ArrowRight size={18} className="shrink-0 max-sm:hidden" aria-hidden /></span>
-              <span className="mt-1 text-sm opacity-90">{text}</span>
+              <span className="mt-1 min-h-10 text-sm opacity-90">{text}</span>
             </Link>))}
         </nav>
 
