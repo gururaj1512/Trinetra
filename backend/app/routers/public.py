@@ -2,12 +2,12 @@
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 from ..config import get_settings
 from ..security import rate_limit
-from ..services import assistant, conditions, places
+from ..services import assistant, conditions, places, traffic
 from ..vision.models import missing_models
 from ..vision.worker import worker
 
@@ -24,7 +24,8 @@ def event() -> dict:
     settings = get_settings()
     return {"name": settings.event_name, "lat": settings.event_lat, "lon": settings.event_lon,
             "assistant": "gemini" if settings.gemini_api_key else "built-in",
-            "max_upload_mb": settings.max_upload_mb, "demo": settings.demo_mode}
+            "max_upload_mb": settings.max_upload_mb, "demo": settings.demo_mode,
+            "traffic": bool(settings.tomtom_api_key), "registration": settings.allow_registration}
 
 
 @router.get("/conditions")
@@ -35,6 +36,13 @@ def get_conditions() -> dict:
 @router.get("/crowd")
 def get_crowd() -> dict:
     return conditions.crowd()
+
+
+@router.get("/traffic/{z}/{x}/{y}.png", dependencies=[rate_limit("traffic", 400, 60)])
+def traffic_tile(z: int, x: int, y: int) -> Response:
+    if not get_settings().tomtom_api_key or not traffic.near_event(z, x, y):
+        raise HTTPException(404, "No traffic picture here")
+    return Response(traffic.tile(z, x, y), media_type="image/png", headers={"Cache-Control": "public, max-age=300"})
 
 
 @router.get("/places", dependencies=[rate_limit("places", 60, 60)])

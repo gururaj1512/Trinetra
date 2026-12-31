@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from .. import db, media
 from ..config import get_settings
 from ..vision.worker import worker
-from . import conditions, places
+from . import conditions, notifications, official_warnings, places
 from .lost_found import delete_case_media
 
 logger = logging.getLogger(__name__)
@@ -30,13 +30,20 @@ def clean() -> None:
     db.execute("UPDATE members SET lat = NULL, lon = NULL, accuracy_m = NULL, located_at = NULL "
                "WHERE located_at < ?", cutoff)
     db.execute("DELETE FROM sos WHERE status IN ('completed', 'cancelled') AND updated_at < ?", _before(days=30))
+    db.execute("DELETE FROM sessions WHERE expires_at < ?", db.now())
+    db.execute("DELETE FROM audit WHERE created_at < ?", _before(days=90))
+    db.execute("DELETE FROM notifications WHERE created_at < ?", _before(days=notifications.KEEP_DAYS))
+    db.execute("DELETE FROM announcements WHERE expires_at < ?", _before(days=30))
+    db.execute("UPDATE incidents SET photo = NULL, phone = NULL WHERE status IN ('resolved', 'dismissed') "
+               "AND updated_at < ?", _before(days=settings.closed_case_retention_days))
     _delete_cases("closed_at < ? OR (status = 'draft' AND created_at < ?)",
                   _before(days=settings.closed_case_retention_days), _before(hours=1))
     if settings.demo_mode:
         a_day_ago = _before(days=1)
         _delete_cases("created_at < ?", a_day_ago)
-        for table in ("sos", "families", "alerts"):
+        for table in ("sos", "families", "alerts", "incidents", "notifications"):
             db.execute(f"DELETE FROM {table} WHERE created_at < ?", a_day_ago)  # noqa: S608
+        db.execute("DELETE FROM users WHERE role = 'pilgrim' AND created_at < ?", a_day_ago)
     _delete_unused_files(settings.media_retention_hours * 3600)
 
 
@@ -50,7 +57,7 @@ def _delete_unused_files(max_age: float) -> None:
     """Remove expired analysis and alert images, and any orphaned face image."""
     kept = {r["p"] for r in db.rows(
         "SELECT path AS p FROM case_photos UNION SELECT snapshot FROM sightings UNION SELECT face FROM sightings "
-        "UNION SELECT snapshot FROM alerts"
+        "UNION SELECT snapshot FROM alerts UNION SELECT photo FROM incidents"
     )}
     root = get_settings().media_dir
     for path in root.rglob("*.*"):
@@ -69,6 +76,7 @@ def _loop() -> None:
                 last_conditions = time.monotonic()
                 conditions.refresh_alerts()
             places.refresh(next(categories))
+            official_warnings.refresh()
             if time.monotonic() - last_clean > 3600:
                 last_clean = time.monotonic()
                 clean()

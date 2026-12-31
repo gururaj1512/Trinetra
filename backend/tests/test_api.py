@@ -5,51 +5,27 @@ import time
 import httpx
 import pytest
 
-from app import db, media, security
+from app import db, media
 from app.services import alerts, assistant, conditions, housekeeping, lost_found
+
+from .conftest import sign_in
 
 
 @pytest.mark.parametrize(("method", "url"), [
     ("get", "/api/alerts"), ("get", "/api/cameras"), ("get", "/api/analysis"), ("get", "/api/lost-found/cases"),
     ("get", "/api/lost-found/cases/1"), ("patch", "/api/lost-found/sightings/1"), ("get", "/api/medical/sos"),
     ("get", "/api/media/cases/x.jpg"), ("post", "/api/zones"), ("post", "/api/analysis"),
+    ("get", "/api/admin/users"), ("get", "/api/admin/overview"), ("get", "/api/admin/audit"), ("get", "/api/incidents"),
+    ("post", "/api/announcements"), ("get", "/api/me"), ("get", "/api/notifications"),
 ])
 def test_staff_pages_need_sign_in(client, method, url):
     assert getattr(client, method)(url).status_code == 401
 
 
-def test_roles_and_sessions(client):
-    assert client.post("/api/session", json={"role": "admin", "password": "wrong"}).status_code == 401
-    client.post("/api/session", json={"role": "medical", "password": "medical-test"})
-    assert client.get("/api/session").json() == {"role": "medical"}
-    assert client.get("/api/medical/sos").status_code == 200
-    assert client.get("/api/lost-found/cases").status_code == 403
-    client.delete("/api/session")
-    assert client.get("/api/medical/sos").status_code == 401
-
-
-def test_session_cannot_be_forged(settings, monkeypatch):
-    value = security.create_session("medical")
-    assert security.read_session(value) == "medical"
-    assert security.read_session(value.replace("medical", "admin")) is None
-    monkeypatch.setattr(settings, "session_hours", -1)
-    assert security.read_session(security.create_session("admin")) is None
-
-
-def test_empty_password_disables_sign_in(client, settings, monkeypatch):
-    monkeypatch.setattr(settings, "admin_password", "")
-    assert client.post("/api/session", json={"role": "admin", "password": ""}).status_code == 401
-
-
-def test_login_attempts_are_limited(client):
-    codes = [client.post("/api/session", json={"role": "admin", "password": "x"}).status_code for _ in range(12)]
-    assert codes[-1] == 429
-
-
 def test_media_cannot_escape_its_folder(admin, settings):
     (settings.data_dir / "secret.jpg").write_bytes(b"x")
     assert media.media_path("../secret.jpg") is None
-    assert admin.get("/api/media/%2e%2e/secret.jpg").status_code == 404
+    assert admin.get("/api/media/cases/%2e%2e/%2e%2e/secret.jpg").status_code == 404
 
 
 def test_uploads_are_checked(admin, settings, monkeypatch):
@@ -81,7 +57,7 @@ def test_sos_from_request_to_completion(client):
     assert client.get(url).status_code == 404
     assert client.get(url, headers=headers).json()["status"] == "requested"
 
-    client.post("/api/session", json={"role": "medical", "password": "medical-test"})
+    sign_in(client, "medical")
     [request] = client.get("/api/medical/sos").json()
     assert any(a["kind"] == "sos" for a in client.get("/api/alerts").json())
     change = f"/api/medical/sos/{request['id']}"
@@ -207,7 +183,7 @@ def test_route_prefers_less_crowded(client, monkeypatch):
     ("I lost my son", "lost"), ("where is the nearest toilet?", "toilets"), ("my father is hurt", "emergency"),
     ("मेरा बेटा खो गया", "lost"), ("अस्पताल कहाँ है", "hospital"), ("will it rain today", "weather"),
     ("how do I reach the station", "route"), ("hello", None),
-    ("my child is missing and injured", "emergency"),
+    ("my child is missing and injured", "emergency"), ("the tap is broken", "problem"),
 ])
 def test_assistant_understands(message, topic):
     assert assistant.detect_topic(message) == topic

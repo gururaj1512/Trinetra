@@ -1,6 +1,6 @@
 """Weather, river, earthquake and crowd conditions, and the risk score built on them.
 
-Sources need no key: Open-Meteo (weather, GloFAS river model) and USGS.
+Sources need no key: Open-Meteo (weather, GloFAS river model, CAMS air quality), USGS and SACHET (NDMA).
 """
 
 import math
@@ -9,6 +9,7 @@ from statistics import median
 
 from .. import db
 from ..config import get_settings
+from . import official_warnings
 from .alerts import raise_alert, resolve
 from .analysis import worst_level
 from .http_cache import SourceUnavailable, fetch
@@ -21,6 +22,8 @@ WEATHER_CODES = {
     80: "Light showers", 81: "Showers", 82: "Violent showers", 85: "Snow showers", 86: "Snow showers",
     95: "Thunderstorm", 96: "Thunderstorm with hail", 99: "Thunderstorm with hail",
 }
+ALERT_TITLES = {"warnings": "Official warning", "weather": "Weather warning", "air": "Air quality warning",
+                "river": "River warning", "earthquake": "Earthquake warning"}
 CROWD_SCORES = {"low": 10, "moderate": 35, "high": 70, "critical": 95}
 IST = timezone(timedelta(hours=5, minutes=30))
 RISK_STEPS = ((80, "critical"), (55, "high"), (30, "moderate"), (0, "low"))
@@ -96,6 +99,21 @@ def river() -> dict:
     }
 
 
+def air() -> dict:
+    settings = get_settings()
+    data, age = fetch("air quality", settings.air_quality_url, {
+        "latitude": settings.event_lat, "longitude": settings.event_lon, "timezone": "Asia/Kolkata",
+        "current": "pm2_5,pm10,us_aqi", "hourly": "us_aqi", "forecast_days": 3,
+    }, key="air", max_age=1800)
+    current, hourly = data["current"], data["hourly"]
+    if current["us_aqi"] is None:
+        raise SourceUnavailable("The air quality model has no value for this place.")
+    hours = [{"time": t, "aqi": v} for t, v in zip(hourly["time"], hourly["us_aqi"], strict=True)
+             if v is not None and t >= current["time"][:13]][:24]
+    return {"age_seconds": round(age), "source": "CAMS via Open-Meteo (model, not a street sensor)",
+            "aqi": round(current["us_aqi"]), "pm2_5": current["pm2_5"], "pm10": current["pm10"], "hours": hours}
+
+
 def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     p1, p2 = math.radians(lat1), math.radians(lat2)
     a = (math.sin((p2 - p1) / 2) ** 2
@@ -161,6 +179,15 @@ def weather_risk(data: dict) -> tuple[int, str]:
     return max(options)
 
 
+def _air_risk(data: dict) -> tuple[int, str]:
+    worst = max([data["aqi"], *(h["aqi"] for h in data["hours"][:12])])
+    name = next(label for limit, label in (
+        (301, "hazardous"), (201, "very unhealthy"), (151, "unhealthy"), (101, "unhealthy for sensitive people"),
+        (51, "moderate"), (0, "good")) if worst >= limit)
+    score = _step(worst, (301, 80), (201, 60), (151, 40), (101, 25), (0, 5))
+    return score, f"Air quality index up to {worst:.0f}, {name}"
+
+
 def _river_risk(data: dict) -> tuple[int, str]:
     ratio = data["ratio"] or 0
     text = f"Forecast peak is {ratio:.1f} times the usual recent flow"
@@ -188,7 +215,8 @@ def risk() -> dict:
     """Overall risk is the worst factor, so one danger is never averaged away."""
     factors, sources = [], {}
     for name, load, judge in (
-        ("weather", weather, weather_risk), ("river", river, _river_risk),
+        ("warnings", official_warnings.current, official_warnings.risk),
+        ("weather", weather, weather_risk), ("air", air, _air_risk), ("river", river, _river_risk),
         ("earthquake", earthquakes, _quake_risk), ("crowd", crowd, _crowd_risk),
     ):
         try:
@@ -215,7 +243,7 @@ def refresh_alerts() -> dict:
         if factor["score"] >= 55:
             raise_alert(
                 factor["name"], "critical" if factor["score"] >= 80 else "warning",
-                f"{factor['name'].capitalize()} warning", key=key, detail=factor["reason"],
+                ALERT_TITLES[factor["name"]], key=key, detail=factor["reason"],
                 link="/disaster",
             )
         else:

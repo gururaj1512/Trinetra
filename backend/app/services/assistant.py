@@ -24,6 +24,8 @@ KEYWORDS = {
     "family": "family track tracking members group परिवार कुटुंब",
     "weather": "weather rain temperature hot cold storm wind fog flood river मौसम बारिश तापमान गर्मी ठंड "
                "बाढ़ नदी हवामान पाऊस",
+    "problem": "broken leaking dirty garbage problem complaint report blocked damaged wire theft harassment "
+               "शिकायत समस्या गंदगी टूटा तक्रार",
     "crowd": "crowd crowded busy rush stampede भीड़ गर्दी",
     "hospital": "hospital doctor clinic medicine pharmacy medical अस्पताल डॉक्टर दवा रुग्णालय",
     "toilets": "toilet toilets washroom bathroom शौचालय",
@@ -33,7 +35,7 @@ KEYWORDS = {
 }
 PAGES = {
     "emergency": "/sos", "lost": "/lost-found", "family": "/family", "weather": "/disaster",
-    "crowd": "/map", "hospital": "/map?show=hospital", "toilets": "/map?show=toilets",
+    "problem": "/report", "crowd": "/map", "hospital": "/map?show=hospital", "toilets": "/map?show=toilets",
     "water": "/map?show=water", "worship": "/map?show=worship", "route": "/map",
 }
 TEXT = {
@@ -45,6 +47,8 @@ TEXT = {
         "family": "Open Family, create a group and share its code. Everyone who shares their location "
                   "appears on one map, and you are told when someone is too far away.",
         "route": "Open the map, choose where you are and where you want to go. Less crowded routes come first.",
+        "problem": "Open Report a problem, choose what is wrong and send it. The control room checks it and sends "
+                   "someone. If anyone is in danger, call 112 first.",
         "crowd_none": "No camera has reported crowd levels in the past 30 minutes, so I cannot say how busy it is.",
         "crowd": "Latest crowd levels: {list}.", "none": "I could not find any listed nearby.",
         "nearby": "Closest to {event}: {list}. Open the map for directions.",
@@ -62,6 +66,8 @@ TEXT = {
         "family": "Family पेज पर समूह बनाएं और उसका कोड परिवार को दें। लोकेशन साझा करने वाले सभी सदस्य एक "
                   "नक्शे पर दिखेंगे और कोई दूर जाए तो सूचना मिलेगी।",
         "route": "नक्शा खोलें, अपनी जगह और मंज़िल चुनें। कम भीड़ वाला रास्ता पहले दिखता है।",
+        "problem": "Report a problem पेज खोलें, समस्या चुनें और भेजें। नियंत्रण कक्ष जांच करके किसी को भेजता है। "
+                   "किसी को खतरा हो तो पहले 112 पर कॉल करें।",
         "crowd_none": "पिछले 30 मिनट में किसी कैमरे से भीड़ की जानकारी नहीं आई है।",
         "crowd": "भीड़ का ताज़ा स्तर: {list}।", "none": "पास में कोई दर्ज जगह नहीं मिली।",
         "nearby": "{event} के सबसे पास: {list}। रास्ते के लिए नक्शा खोलें।",
@@ -91,7 +97,7 @@ def built_in(topic: str | None, language: str) -> str:
     text = TEXT["hi" if language == "hi" else "en"]
     if topic is None:
         return text["help"]
-    if topic in ("emergency", "lost", "family", "route"):
+    if topic in ("emergency", "lost", "family", "route", "problem"):
         return text[topic]
     try:
         if topic == "weather":
