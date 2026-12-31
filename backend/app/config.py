@@ -64,7 +64,7 @@ class Settings(BaseSettings):
 
     # Optional assistant model. Without a key the built-in assistant answers.
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-flash-latest"
+    gemini_model: str = "gemini-flash-lite-latest"
     # Emergency video calls. The first server only tells a browser its own public address. For people on mobile
     # networks a public site also needs its own relay: see docs/deployment.md.
     stun_urls: list[str] = Field(default_factory=lambda: ["stun:stun.cloudflare.com:3478"])

@@ -6,7 +6,7 @@ import { Button } from '../ui';
 import { useAction, useEvent, useStored } from '../../lib/hooks';
 import { canListen, canSpeak, listen, speak } from '../../lib/speech';
 
-interface Message { role: 'user' | 'assistant'; text: string; page?: string | null; language?: string }
+interface Message { role: 'user' | 'assistant'; text: string; page?: string | null; language?: string; topic?: string | null }
 
 const LANGUAGES: [string, string][] = [['en', 'English'], ['hi', 'हिन्दी']];
 const MORE: [string, string][] = [
@@ -35,9 +35,9 @@ export default function Assistant({ onClose }: { onClose: () => void }) {
     const history = messages.slice(-6).map(({ role, text: said }) => ({ role, text: said }));
     setMessages((all) => [...all, { role: 'user', text: question }]);
     setText('');
-    const answer = await api<{ reply: string; page: string | null; language: string }>(
+    const answer = await api<{ reply: string; page: string | null; language: string; topic: string | null }>(
       '/assistant', { json: { message: question, language, history } });
-    setMessages((all) => [...all, { role: 'assistant', text: answer.reply, page: answer.page, language: answer.language }]);
+    setMessages((all) => [...all, { role: 'assistant', text: answer.reply, page: answer.page, language: answer.language, topic: answer.topic }]);
     if (aloud) speak(answer.reply, answer.language);
   });
 
@@ -71,6 +71,8 @@ export default function Assistant({ onClose }: { onClose: () => void }) {
         </select>
         <button type="button" onClick={onClose} aria-label="Close assistant" className="p-1"><X size={20} /></button>
       </header>
+      <p className="border-b border-line bg-danger-soft px-4 py-2 text-xs text-danger-ink">{language === 'hi' ? 'खतरा है? कॉल करें' : 'In danger? Call'}{' '}
+        <a className="font-semibold underline" href="tel:112">112</a>, {language === 'hi' ? 'एम्बुलेंस' : 'ambulance'} <a className="font-semibold underline" href="tel:108">108</a></p>
       <div className="flex-1 space-y-3 overflow-y-auto p-4 text-sm" aria-live="polite">
         {messages.length === 0 && (
           <div className="space-y-2">
@@ -83,12 +85,13 @@ export default function Assistant({ onClose }: { onClose: () => void }) {
           <div key={i} className={message.role === 'user' ? 'ml-8 rounded-xl bg-brand-soft px-3 py-2' : 'mr-8 rounded-xl bg-sunken px-3 py-2'}>
             <p className="whitespace-pre-wrap">{message.text}</p>
             {message.role === 'assistant' && (
-              <div className="mt-2 flex items-center gap-3">
-                {message.page && <Link to={message.page} onClick={onClose} className="link">Open page</Link>}
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                {message.topic === 'emergency' && <Link to="/doctor" onClick={onClose} className="link">Video call a doctor</Link>}
+                {message.page && <Link to={message.page} onClick={onClose} className="link">{message.topic === 'emergency' ? 'Send an SOS' : 'Open page'}</Link>}
                 {canSpeak && <button type="button" onClick={() => speak(message.text, message.language ?? language)} aria-label="Read aloud"><Volume2 size={16} /></button>}
               </div>)}
           </div>))}
-        {busy && <p className="text-muted">…</p>}
+        {busy && <p className="text-muted">{language === 'hi' ? 'जवाब खोज रहा हूं…' : 'Looking for an answer…'}</p>}
         {error && <p role="alert" className="text-danger-ink">{error}</p>}
         <div ref={end} />
       </div>

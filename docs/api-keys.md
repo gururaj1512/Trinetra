@@ -23,7 +23,7 @@ All terms below were checked in December 2026. They change, so follow the links 
   cd backend && .venv/bin/python -m app.manage check-keys
   ```
 
-  The command says "works", "refused" or "not set". It never prints a key. The admin page **System status** shows which keys are set.
+  The command says "works", "refused", "too slow" or "not set". It never prints a key. The admin page **System status** shows which keys are set.
 
 ## Web app
 
@@ -37,7 +37,11 @@ Lets the assistant answer free questions in 11 languages. The facts still come f
 
 The free tier has daily limits and needs no billing account ([billing](https://ai.google.dev/gemini-api/docs/billing)).
 Google may use free-tier questions to improve its products ([pricing](https://ai.google.dev/gemini-api/docs/pricing)),
-so tell visitors not to type private details. Emergency questions are always answered by the built-in answers and are not sent.
+so tell visitors not to type private details. A message that looks like an emergency gets the fixed answer at once and is not sent, also not
+with a later question. Details that follow it, such as an age or an illness, stay here too. The app finds emergencies with word lists in all 11 languages. They miss some, and native speakers have not checked them yet.
+
+The default model is `gemini-flash-lite-latest`, because it answers in a few seconds. Bigger models often need longer than the 8 seconds
+the app waits, and visitors then get the built-in answer. To try another one, set `TRINETRA_GEMINI_MODEL`.
 
 ### TomTom
 

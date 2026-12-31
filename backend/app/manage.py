@@ -8,6 +8,7 @@
 import argparse
 import getpass
 import sys
+import time
 
 import httpx
 
@@ -15,7 +16,7 @@ from . import db
 from .config import get_settings
 from .permissions import ROLES
 from .security import end_all_sessions, hash_password
-from .services import accounts, traffic
+from .services import accounts, assistant, traffic
 
 
 def _password() -> str:
@@ -39,13 +40,31 @@ def _try(name: str, key: str, url: str, headers: dict[str, str], params: dict | 
     return status == 200
 
 
+def _try_gemini(key: str) -> bool:
+    """Ask a real question, because a valid key says nothing about how long an answer takes."""
+    if not key:
+        print("Gemini: not set, the feature stays off")
+        return True
+    started = time.monotonic()
+    try:
+        assistant.generate("Reply with one word.", [{"role": "user", "parts": [{"text": "Say hello in Hindi."}]}], 30)
+    except httpx.HTTPStatusError as error:
+        print(f"Gemini: refused with status {error.response.status_code}, see docs/api-keys.md")
+        return False
+    except (httpx.HTTPError, KeyError, IndexError, ValueError) as error:
+        print(f"Gemini: no answer ({type(error).__name__})")
+        return False
+    seconds = time.monotonic() - started
+    slow = seconds > assistant.GEMINI_SECONDS
+    print(f"Gemini: {'too slow, visitors get the built-in answers' if slow else 'works'} ({seconds:.1f} s)")
+    return not slow
+
+
 def check_keys() -> int:
     """Ask each service with a key once. Neither the key nor the answer is printed."""
     settings = get_settings()
     results = [
-        _try("Gemini", settings.gemini_api_key,
-             f"https://generativelanguage.googleapis.com/v1beta/models/{settings.gemini_model}",
-             {"x-goog-api-key": settings.gemini_api_key}),
+        _try_gemini(settings.gemini_api_key),
         _try("TomTom", settings.tomtom_api_key, traffic.URL.format(z=10, x=744, y=437),
              {"TomTom-Api-Key": settings.tomtom_api_key}, traffic.TILE),
     ]
