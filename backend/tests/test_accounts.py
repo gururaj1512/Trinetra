@@ -1,5 +1,6 @@
 """Sign-in, roles, ownership of records and administration."""
 
+import httpx
 import pytest
 
 from app import db, manage
@@ -266,3 +267,11 @@ def test_demo_records_can_be_removed_without_touching_others(client, capsys):
     assert len(client.get("/api/incidents").json()) == 5
     assert seed_demo.main(["--remove"]) == 0
     assert {t: len(db.rows(f"SELECT * FROM {t}")) for t in before} == before  # noqa: S608
+
+
+def test_key_check_never_prints_the_key(settings, monkeypatch, capsys):
+    monkeypatch.setattr(settings, "gemini_api_key", "secret-key")
+    monkeypatch.setattr(httpx, "get", lambda *a, **k: httpx.Response(400))
+    assert manage.main(["check-keys"]) == 1
+    out = capsys.readouterr().out
+    assert "Gemini: refused with status 400" in out and "TomTom: not set" in out and "secret-key" not in out

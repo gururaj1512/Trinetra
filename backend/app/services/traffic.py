@@ -14,6 +14,7 @@ from ..config import get_settings
 from .http_cache import SourceUnavailable, record
 
 URL = "https://api.tomtom.com/maps/orbis/traffic/flow/raster/tile/{z}/{x}/{y}"
+TILE = {"apiVersion": 2, "style": "light", "tileSize": 256}
 KEEP_SECONDS, KEEP_TILES, REACH_KM = 300, 300, 40
 DAILY_LIMIT = 6000  # the free plan allows 200,000 tiles a month
 _tiles: OrderedDict[tuple[int, int, int], tuple[float, bytes]] = OrderedDict()
@@ -49,7 +50,7 @@ def tile(z: int, x: int, y: int) -> bytes:
     settings = get_settings()
     try:
         response = httpx.get(
-            URL.format(z=z, x=x, y=y), timeout=10, params={"apiVersion": 2, "style": "light", "tileSize": 256},
+            URL.format(z=z, x=x, y=y), timeout=10, params=TILE,
             headers={"TomTom-Api-Key": settings.tomtom_api_key, "User-Agent": settings.http_user_agent})
         response.raise_for_status()
     except httpx.HTTPError as error:
