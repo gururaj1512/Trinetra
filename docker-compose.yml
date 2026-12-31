@@ -3,8 +3,22 @@ services:
     build: .
     ports: ["127.0.0.1:8000:8000"]
     env_file: .env
+    # Only Caddy and this computer can reach the app, so the visitor address that Caddy sends is trusted.
+    environment: { FORWARDED_ALLOW_IPS: "*" }
     volumes: ["data:/data"]
     mem_limit: 2g
     restart: unless-stopped
+
+  # HTTPS for a public server. Start it with: docker compose --profile public up -d --build
+  caddy:
+    image: caddy:2-alpine
+    profiles: [public]
+    command: caddy reverse-proxy --from ${SITE_ADDRESS:-localhost} --to trinetra:8000
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy:/data"]
+    depends_on: [trinetra]
+    restart: unless-stopped
+
 volumes:
   data:
+  caddy:

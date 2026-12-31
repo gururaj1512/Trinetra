@@ -10,14 +10,7 @@ done
 command -v npm >/dev/null || { echo "Node.js 22 or newer is needed."; exit 1; }
 
 if [ ! -f .env ]; then
-  "$PYTHON" - <<'PY'
-import os, secrets
-text = open(".env.example").read()
-for name, size in (("SECRET_KEY", 32), ("ADMIN_PASSWORD", 9), ("MEDICAL_PASSWORD", 9)):
-    text = text.replace(f"TRINETRA_{name}=\n", f"TRINETRA_{name}={secrets.token_urlsafe(size)}\n")
-with os.fdopen(os.open(".env", os.O_CREAT | os.O_WRONLY | os.O_EXCL, 0o600), "w") as file:
-    file.write(text)
-PY
+  "$PYTHON" scripts/create_env.py
   echo "Created .env with random staff passwords."
 fi
 
