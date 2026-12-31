@@ -47,7 +47,7 @@ def _own(reference: str, token: str | None, user: dict | None) -> dict:
     return sos
 
 
-def _move(sos: dict, status: str, **values) -> None:
+def move_sos(sos: dict, status: str, **values) -> None:
     stamp = db.now()
     history = sos["history"]
     if status != sos["status"]:
@@ -57,19 +57,23 @@ def _move(sos: dict, status: str, **values) -> None:
         resolve(f"sos:{sos['id']}")
 
 
-@router.post("/sos", status_code=201, dependencies=[rate_limit("sos", 6, 300)])
-def create_sos(body: SosIn, user: MaybeUser) -> dict:
-    token, token_hash = new_token()
+def open_sos(values: dict, token_hash: str, user_id: int | None) -> str:
     stamp, reference = db.now(), new_reference("S")
     sos_id = db.insert(
-        "sos", reference=reference, token_hash=token_hash, user_id=user["id"] if user else None, **body.model_dump(),
+        "sos", reference=reference, token_hash=token_hash, user_id=user_id, **values,
         history=[{"status": "requested", "at": stamp}], created_at=stamp, updated_at=stamp,
     )
     raise_alert(
-        "sos", "critical", f"SOS: {body.need} help for {body.people}", key=f"sos:{sos_id}",
-        detail=body.details, link="/medical",
+        "sos", "critical", f"SOS: {values['need']} help for {values['people']}", key=f"sos:{sos_id}",
+        detail=values["details"], link="/medical",
     )
-    return {"reference": reference, "token": token}
+    return reference
+
+
+@router.post("/sos", status_code=201, dependencies=[rate_limit("sos", 6, 300)])
+def create_sos(body: SosIn, user: MaybeUser) -> dict:
+    token, token_hash = new_token()
+    return {"reference": open_sos(body.model_dump(), token_hash, user["id"] if user else None), "token": token}
 
 
 SosToken = Annotated[str | None, Header(alias="X-Sos-Token")]
@@ -85,7 +89,7 @@ def cancel_sos(reference: str, user: MaybeUser, x_sos_token: SosToken = None) ->
     sos = _own(reference, x_sos_token, user)
     if "cancelled" not in NEXT[sos["status"]]:
         raise HTTPException(409, "Help has already reached you or this request is closed")
-    _move(sos, "cancelled")
+    move_sos(sos, "cancelled")
     return _public(_own(reference, x_sos_token, user))
 
 
@@ -115,7 +119,7 @@ def update_sos(sos_id: int, body: SosUpdate, user: Dispatcher) -> dict:
         raise HTTPException(409, f"A request that is {sos['status']} cannot become {status}")
     if status == "dispatched" and not (body.ambulance or sos["ambulance"]):
         raise HTTPException(422, "Enter which ambulance is going")
-    _move(sos, status, **body.model_dump(exclude_unset=True, exclude={"status"}))
+    move_sos(sos, status, **body.model_dump(exclude_unset=True, exclude={"status"}))
     updated = db.row("SELECT * FROM sos WHERE id = ?", sos_id)
     if status != sos["status"]:
         news = {

@@ -1,24 +1,32 @@
-import { Ambulance, BedDouble, Clock, MapPinned, Minus, Plus, Siren, Tent, Trash2 } from 'lucide-react';
+import { Ambulance, BedDouble, Check, Clock, MapPinned, Minus, PhoneCall, PhoneMissed, Plus, Siren, Stethoscope, Tent, Trash2, Video } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Advice, DutySwitch, useTeamCalls } from '../components/calls/TeamCalls';
 import PlacePicker, { type Picked } from '../components/forms/PlacePicker';
 import Map, { Pin, type Point } from '../components/map/Map';
-import { Badge, Button, Card, Empty, Field, Input, Loading, Notice, Page, Stat, Tabs, useFeedback } from '../components/ui';
+import { Badge, Button, Card, Dialog, Empty, Field, Input, Loading, Notice, Page, Stat, Tabs, useFeedback } from '../components/ui';
 import { api, type Camp, type Sos, type SosStatus } from '../lib/api';
-import { timeAgo } from '../lib/format';
+import { CALL_STATUS, reasonName, type Call } from '../lib/calls';
+import { clock, timeAgo } from '../lib/format';
 import { useAction, useApi, useEvent } from '../lib/hooks';
-import { SOS_STATUS, sosName } from '../lib/labels';
+import { ROLE_NAMES, SOS_STATUS, sosName } from '../lib/labels';
 import { useSession } from '../lib/session';
 
 interface Summary { counts: Partial<Record<SosStatus, number>>; average_dispatch_minutes: number | null; beds: { total: number; free: number } }
 
+const TABS = ['active', 'calls', 'closed', 'camps'] as const;
+
 export default function Medical() {
   const { can } = useSession();
-  const [tab, setTab] = useState<'active' | 'closed' | 'camps'>('active');
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find((name) => name === params.get('tab')) ?? 'active';
   const summary = useApi<Summary>('/medical/summary', 15_000);
+  const callsNow = useApi<CallList>('/calls', 10_000);
+  const calls = callsNow.data;
   const counts = summary.data?.counts ?? {};
   return (
-    <Page title="Medical desk" lead={can('sos.manage') ? 'Requests from pilgrims, ambulances and camp beds.' : 'You can follow requests here. The medical team answers them.'}>
+    <Page title="Medical desk" lead={can('sos.manage') ? 'Video calls, requests from pilgrims, ambulances and camp beds.' : 'You can follow requests here. The medical team answers them.'}
+      actions={can('calls.answer') && <DutySwitch />}>
       {summary.error && <Notice kind="error" className="mb-4">{summary.error}</Notice>}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat icon={Siren} tone={counts.requested ? 'danger' : 'good'} label="Waiting for an answer" value={counts.requested ?? 0} />
@@ -26,10 +34,46 @@ export default function Medical() {
         <Stat icon={Clock} label="Average time to dispatch" value={summary.data?.average_dispatch_minutes != null ? `${summary.data.average_dispatch_minutes} min` : '–'} />
         <Stat icon={BedDouble} label="Free camp beds" value={summary.data ? `${summary.data.beds.free} of ${summary.data.beds.total}` : '–'} />
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={[['active', 'Active requests', counts.requested], ['closed', 'Closed'], ['camps', 'Camps']]}>
-        {tab === 'camps' ? <Camps changed={summary.reload} /> : <Requests key={tab} active={tab === 'active'} changed={summary.reload} />}
+      <Tabs value={tab} onChange={(next) => setParams(next === 'active' ? {} : { tab: next })} tabs={[['active', 'Active requests', counts.requested], ['calls', 'Video calls', calls?.to_call_back], ['closed', 'Closed'], ['camps', 'Camps']]}>
+        {tab === 'camps' ? <Camps changed={summary.reload} /> : tab === 'calls' ? <VideoCalls list={calls} error={callsNow.error} reload={callsNow.reload} /> : <Requests key={tab} active={tab === 'active'} changed={summary.reload} />}
       </Tabs>
     </Page>);
+}
+
+interface CallList { calls: Call[]; on_duty: number; free: number; answered: number; to_call_back: number; average_wait_seconds: number | null }
+
+function VideoCalls({ list, error, reload }: { list: CallList | null; error: string | null; reload: () => void }) {
+  const { user, can } = useSession();
+  const team = useTeamCalls();
+  const [writing, setWriting] = useState<Call | null>(null);
+  const action = useAction();
+  if (!list) return error ? <Notice kind="error">{error}</Notice> : <Loading />;
+  const talked = (c: Call) => (c.answered_at && c.ended_at ? ` · ${clock((new Date(c.ended_at).getTime() - new Date(c.answered_at).getTime()) / 1000)} min` : '');
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat icon={Stethoscope} label="On duty now" value={list.on_duty} note={`${list.free} free`} />
+        <Stat icon={PhoneCall} label="Calls answered" value={list.answered} />
+        <Stat icon={Clock} label="Average time to pick up" value={list.average_wait_seconds !== null ? `${list.average_wait_seconds} s` : '–'} />
+        <Stat icon={PhoneMissed} tone={list.to_call_back ? 'danger' : 'good'} label="To call back" value={list.to_call_back} />
+      </div>
+      {action.error && <Notice kind="error">{action.error}</Notice>}
+      {list.calls.length === 0 ? <Empty icon={Video}>No video calls yet. While you are on duty, new ones ring on every page.</Empty>
+        : <ul className="space-y-3">{list.calls.map((c) => (
+          <li key={c.reference} className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border bg-surface p-4 text-sm shadow-card ${c.status === 'missed' && !c.called_back_by ? 'border-danger' : 'border-line'}`}>
+            <div className="min-w-64 flex-1"><p className="flex flex-wrap items-center gap-2"><b className="font-display text-lg leading-tight">{reasonName(c.reason)}</b><Badge tone={CALL_STATUS[c.status][1]}>{CALL_STATUS[c.status][0]}</Badge>{c.sos_reference && <Badge tone="warn" icon={Ambulance}>{c.sos_reference}</Badge>}</p>
+              <p className="mt-1 text-muted"><span className="notranslate">{c.name ?? 'No name given'}</span>{c.caller_role && c.caller_role !== 'pilgrim' && `, called by ${ROLE_NAMES[c.caller_role].toLowerCase()}`} · {timeAgo(c.created_at)}{c.doctor && <> · <span className="notranslate">{c.doctor}</span></>}{talked(c)}</p>
+              {c.details && <p className="notranslate mt-1">{c.details}</p>}
+              {c.advice && <p className="notranslate mt-1"><b className="font-semibold">Advice:</b> {c.advice}</p>}
+              {c.called_back_by && <p className="mt-1 text-good-ink">Called back by <span className="notranslate">{c.called_back_by}</span></p>}</div>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="secondary" size="sm"><a href={`tel:${c.phone}`}><PhoneCall size={15} aria-hidden /> <span className="notranslate">{c.phone}</span></a></Button>
+              {c.status === 'active' && c.answered_by === user?.id && <Button size="sm" onClick={() => team.open(c.reference)}><Video size={15} aria-hidden /> Return to the call</Button>}
+              {c.status === 'missed' && !c.called_back_by && can('calls.answer') && <Button size="sm" disabled={action.busy} onClick={() => void action.run(async () => { await api(`/calls/${c.reference}`, { method: 'PATCH', json: { called_back: true } }); reload(); })}><Check size={15} aria-hidden /> Called back</Button>}
+              {c.status === 'ended' && c.answered_by === user?.id && <Button variant="secondary" size="sm" onClick={() => setWriting(c)}>{c.advice ? 'Change the advice' : 'Write advice'}</Button>}
+            </div></li>))}</ul>}
+      {writing && <Dialog open onOpenChange={() => setWriting(null)} title={reasonName(writing.reason)} description={writing.reference}><Advice call={writing} onSaved={() => { setWriting(null); reload(); }} /></Dialog>}
+    </div>);
 }
 
 function Requests({ active, changed }: { active: boolean; changed: () => void }) {

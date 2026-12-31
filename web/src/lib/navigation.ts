@@ -1,6 +1,6 @@
 import {
   Activity, Ambulance, CloudSun, HeartHandshake, House, Landmark, LayoutDashboard, MapPinned, Megaphone, MonitorDot,
-  ScanFace, ServerCog, Siren, TriangleAlert, UserRound, Users, Video, Wrench, type LucideIcon,
+  ScanFace, ServerCog, Siren, Stethoscope, TriangleAlert, UserRound, Users, Video, Wrench, type LucideIcon,
 } from 'lucide-react';
 import type { Permission, User } from './api';
 
@@ -14,6 +14,7 @@ export const PUBLIC_ITEMS: NavItem[] = [
   { to: '/conditions', text: 'Conditions', icon: CloudSun, about: 'Official warnings, weather, air, river and crowding in one place.' },
   { to: '/sacred-sites', text: 'Sacred sites', icon: Landmark, about: 'Temples and ghats around the Sangam, with directions.' },
   { to: '/report', text: 'Report a problem', icon: TriangleAlert, about: 'Dry taps, blocked paths, loose wires. The control room sends someone.' },
+  { to: '/doctor', text: 'Video call a doctor', icon: Stethoscope, about: 'The first free member of the medical team picks up, sees the problem and tells you what to do.' },
   { to: '/sos', text: 'SOS', icon: Siren, about: 'Send your location to the medical team and follow the ambulance.' },
 ];
 const WORK: NavGroup[] = [
@@ -23,6 +24,7 @@ const WORK: NavGroup[] = [
     { to: '/medical', text: 'Medical desk', icon: Ambulance, needs: 'sos.view' },
     { to: '/lost-found?tab=review', text: 'People search', icon: ScanFace, needs: 'cases.view' },
     { to: '/incidents', text: 'Problems', icon: Wrench, needs: 'incidents.work' },
+    { to: '/doctor', text: 'Call a doctor', icon: Stethoscope, needs: 'cases.view' },
   ] },
   { title: 'Manage', items: [
     { to: '/admin', text: 'Overview', icon: LayoutDashboard, needs: 'overview.view' },

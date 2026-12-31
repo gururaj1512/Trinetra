@@ -6,8 +6,8 @@ export const ROLE_NAMES: Record<Role, string> = {
 };
 export const ROLE_TEXT: Record<Role, string> = {
   pilgrim: 'Own reports, SOS requests, family group and notifications.',
-  volunteer: 'Sees open lost and found reports without contact details, reports sightings and solves problems.',
-  medical: 'Answers SOS requests, sends ambulances and manages camps.',
+  volunteer: 'Sees open lost and found reports without contact details, reports sightings, solves problems and calls a doctor for others.',
+  medical: 'Answers video calls and SOS requests, sends ambulances and manages camps.',
   control: 'Reviews matches, watches cameras and alerts, assigns problems and publishes announcements.',
   admin: 'Everything above, plus accounts, the activity log, exports and system status.',
 };

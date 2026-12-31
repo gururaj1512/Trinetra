@@ -9,7 +9,9 @@ flowchart LR
   subgraph Server["One server, Docker Compose"]
     C --> T[Trinetra]
     T --> D[(data volume:<br/>database, models, pictures)]
+    R[coturn<br/>relay for video calls]
   end
+  V -. "video call, only when<br/>a direct one is blocked" .-> R
 ```
 
 ## What you need
@@ -33,10 +35,18 @@ The free allowance is 2 Arm processors and 12 GB of memory in total, in your hom
 
 If Oracle says it is out of capacity, try another availability domain or try again later.
 
-## Open the web ports
+## Open the ports
 
-In the server's subnet, open the security list and add two ingress rules: source `0.0.0.0/0`, protocol TCP,
-destination port `80`, and the same for `443`. Do this straight away, because the certificate check needs port 80 or 443.
+In the server's subnet, open the security list and add these ingress rules, all with source `0.0.0.0/0`.
+Do this straight away, because the certificate check needs port 80 or 443.
+
+| Protocol | Destination port | For |
+| --- | --- | --- |
+| TCP | `80` | Certificate, and sending visitors to HTTPS |
+| TCP | `443` | The site |
+| TCP | `3478` | Video call relay |
+| UDP | `3478` | Video call relay |
+| UDP | `49160-49199` | Video call relay |
 
 ## Open the site
 
@@ -50,6 +60,15 @@ ssh -i <private key file> ubuntu@<address> "sudo grep ADMIN_ /opt/trinetra/.env"
 ```
 
 Then create an account for each staff member under **People and roles**.
+
+## Video calls
+
+Two browsers normally send picture and sound straight to each other. Many mobile networks block that, so the server also runs
+[coturn](https://github.com/coturn/coturn), a free relay. The setup script writes `TRINETRA_TURN_HOST` (the public address of the server) and
+`TRINETRA_TURN_SECRET` (random) into `.env`. The app gives each call its own relay password that expires, and the relay refuses private addresses.
+
+A relayed call passes through the relay encrypted. A browser asks for up to two relay ports per call, just in case, so the 40 open ports are enough for about 10 calls at once.
+The relay was tested with a real call in Docker, not yet on Oracle Cloud. If the server gets a new address, change `TRINETRA_TURN_HOST` and run the update command.
 
 ## Look after it
 

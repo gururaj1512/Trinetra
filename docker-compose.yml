@@ -19,6 +19,40 @@ services:
     depends_on: [trinetra]
     restart: unless-stopped
 
+  # Relay for video calls when two phones cannot reach each other directly, which is common on mobile networks.
+  # It passes encrypted packets on and cannot see or hear a call. Passwords come from the app and end by themselves.
+  turn:
+    image: coturn/coturn:4.19.2
+    profiles: [public]
+    env_file: .env
+    command:
+      - --log-file=stdout
+      - --realm=trinetra
+      - --use-auth-secret
+      # A random secret when none is set, so that nobody can use the relay by accident.
+      - --static-auth-secret=$${TRINETRA_TURN_SECRET:-$$(head -c 32 /dev/urandom | base64 -w0)}
+      - --external-ip=$$TRINETRA_TURN_HOST/$$(hostname -i)
+      - --min-port=49160
+      - --max-port=49199
+      - --user-quota=12
+      - --stale-nonce
+      - --no-tls
+      - --no-tcp-relay
+      - --no-multicast-peers
+      # Only addresses on the open internet, so the relay is no way into this server or its network.
+      # The container has IPv4 only, so IPv6 needs no rule. One like ::-::1 would also refuse all IPv4 here.
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      # Both sides of a call may use this relay, and then it talks to itself.
+      - --allowed-peer-ip=$$(hostname -i)
+    ports: ["3478:3478/udp", "3478:3478/tcp", "49160-49199:49160-49199/udp"]
+    restart: unless-stopped
+
 volumes:
   data:
   caddy:

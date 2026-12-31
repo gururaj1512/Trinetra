@@ -24,7 +24,8 @@ from .vision.models import missing_models
 
 DOMAIN = "demo.example"  # reserved by the internet standards, so it can never be a real address
 PEOPLE = [("Meera Demo", "pilgrim"), ("Arjun Demo", "volunteer"), ("Sana Demo", "volunteer"),
-          ("Dr Kavya Demo", "medical"), ("Rohan Demo", "control"), ("Admin Demo", "admin")]
+          ("Dr Kavya Demo", "medical"), ("Dr Imran Demo", "medical"),
+          ("Rohan Demo", "control"), ("Admin Demo", "admin")]
 PHONE = "+91 00000 00000"
 PHOTOS = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
 PROBLEMS = [
@@ -74,6 +75,27 @@ def _sos(users: dict) -> None:
         for _ in range(random.randint(0, 4)):  # noqa: S311
             add("medical", "completed", day * 1440 + random.randint(0, 600), "Demo record", 25.43, 81.88,  # noqa: S311
                 ambulance="Demo ambulance 1", eta_minutes=9)
+
+
+def _calls(users: dict) -> None:
+    for minutes, role, reason, details, status, advice in (
+            (190, "volunteer", "illness", "Feels dizzy after hours in the sun", "ended",
+             "Sit in the shade. Drink water in small sips. Go to the Sector 4 camp if it is not better in 20 minutes."),
+            (75, "pilgrim", "injury", "Twisted ankle on the steps", "ended", "Keep the foot up and do not walk on it."),
+            (40, None, "other", "Lost the evening medicine", "missed", None)):
+        user = users[role] if role else None
+        start = _ago(minutes=minutes)
+        answered = status == "ended"
+        call_id = db.insert(
+            "calls", **_record("V", start, user["id"] if user else None), caller_role=role, reason=reason,
+            name="Demo person", phone=PHONE, details=details, place="Sector 4", lat=25.4302, lon=81.8841, status=status,
+            answered_by=users["medical"]["id"] if answered else None, doctor="Dr Kavya Demo" if answered else None,
+            advice=advice, answered_at=_ago(minutes=minutes - 0.2) if answered else None,
+            ended_at=_ago(minutes=minutes - 4 if answered else minutes - 1),
+            ended_by="caller" if answered else "nobody")
+        if not answered:
+            raise_alert("call", "critical", "Nobody answered an emergency video call", key=f"call:{call_id}",
+                        detail=details, link="/medical?tab=calls")
 
 
 def _incidents(users: dict) -> None:
@@ -131,6 +153,7 @@ def seed(password: str) -> None:
                                        ("Parade Ground camp (demo)", 25.4384, 81.8740, 60, 41)):
         db.insert("camps", name=name, lat=lat, lon=lon, phone=PHONE, beds=beds, beds_free=free)
     _sos(users)
+    _calls(users)
     _incidents(users)
     _cases(users)
     db.insert("announcements", title="Gate 3 is closed until 6 PM (demo)", severity="warning", author="Rohan Demo",
@@ -149,15 +172,16 @@ def remove() -> None:
     for case in db.rows("SELECT id FROM cases WHERE name LIKE '%Demo%' OR contact_name = 'Demo contact'"):
         delete_case_media(case["id"])
         db.execute("DELETE FROM cases WHERE id = ?", case["id"])
-    for sql in ("DELETE FROM sos WHERE phone = ?", "DELETE FROM camps WHERE phone = ?"):
-        db.execute(sql, PHONE)
+    for table in ("sos", "camps", "calls"):
+        db.execute(f"DELETE FROM {table} WHERE phone = ?", PHONE)  # noqa: S608
     db.execute("DELETE FROM families WHERE name = 'Demo family'")
     db.execute("DELETE FROM announcements WHERE author LIKE '% Demo'")
     texts = [text for _, text, *_ in PROBLEMS] + ["Demo record"]
     db.execute(f"DELETE FROM incidents WHERE description IN ({','.join('?' * len(texts))})", *texts)  # noqa: S608
     db.execute("DELETE FROM alerts WHERE (kind = 'sos' AND CAST(substr(dedupe_key, 5) AS INTEGER) NOT IN "
                "(SELECT id FROM sos)) OR (kind = 'incident' AND CAST(substr(dedupe_key, 10) AS INTEGER) NOT IN "
-               "(SELECT id FROM incidents)) OR title LIKE '%Demo%'")
+               "(SELECT id FROM incidents)) OR (kind = 'call' AND CAST(substr(dedupe_key, 6) AS INTEGER) NOT IN "
+               "(SELECT id FROM calls)) OR title LIKE '%Demo%'")
     for user_id in ids:
         db.execute("DELETE FROM users WHERE id = ?", user_id)
 

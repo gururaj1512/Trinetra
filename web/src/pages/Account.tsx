@@ -1,10 +1,11 @@
-import { FileSearch, HeartHandshake, KeyRound, ShieldCheck, Siren, TriangleAlert, UserRound } from 'lucide-react';
+import { FileSearch, HeartHandshake, KeyRound, ShieldCheck, Siren, TriangleAlert, UserRound, Video } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CaseStatusDialog } from '../components/CaseStatus';
 import { IncidentStatusDialog } from '../components/IncidentStatus';
 import { Badge, Button, Card, Dialog, Empty, Field, Input, Loading, Notice, Page, Tabs, Textarea, useFeedback } from '../components/ui';
 import { api, type MySpace, type User } from '../lib/api';
+import { CALL_STATUS, reasonName } from '../lib/calls';
 import { timeAgo } from '../lib/format';
 import { useAction, useApi } from '../lib/hooks';
 import { CASE_STATUS, incidentName, INCIDENT_STATUS, ROLE_NAMES, ROLE_TEXT, SOS_STATUS, sosName } from '../lib/labels';
@@ -46,6 +47,9 @@ function Overview() {
               <span className="flex-1"><b className="font-semibold">{sosName(s.need)}</b><span className="block text-muted">{s.reference} · {timeAgo(s.created_at)}{s.ambulance && ` · ${s.ambulance}`}</span></span>
               <Badge tone={SOS_STATUS[s.status][1]}>{SOS_STATUS[s.status][0]}</Badge></Link></li>)}</ul>}
       </Card>
+      {data.calls.length > 0 && <Card title="My video calls" icon={Video} aside={<Link className="link" to="/doctor">Call a doctor</Link>}>
+        <ul className="divide-y divide-line text-sm">{data.calls.map((c) => <li key={c.reference} className="px-2 py-3"><div className="flex items-center gap-3"><span className="flex-1"><b className="font-semibold">{reasonName(c.reason)}</b><span className="block text-muted">{c.reference} · {timeAgo(c.created_at)}{c.doctor && <> · <span className="notranslate">{c.doctor}</span></>}</span></span><Badge tone={CALL_STATUS[c.status][1]}>{CALL_STATUS[c.status][0]}</Badge></div>
+          {c.advice && <p className="notranslate mt-2 rounded-lg bg-brand-soft p-3 whitespace-pre-line text-brand">{c.advice}</p>}</li>)}</ul></Card>}
       <Card title="Problems I reported" icon={TriangleAlert} aside={<Link className="link" to="/report">Report a problem</Link>}>
         {data.incidents.length === 0 ? <Empty>Broken taps, blocked paths and other problems you report appear here.</Empty>
           : <ul className="divide-y divide-line">{data.incidents.map((i) => <li key={i.reference}><button type="button" className={row} onClick={() => setProblem(i.reference)}>

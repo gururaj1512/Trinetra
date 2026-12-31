@@ -1,3 +1,5 @@
+import type { CallStatus } from './calls';
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -49,11 +51,11 @@ export type Level = 'low' | 'moderate' | 'high' | 'critical';
 export type Role = 'pilgrim' | 'volunteer' | 'medical' | 'control' | 'admin';
 export type Permission =
   | 'cases.view' | 'cases.review' | 'footage.use' | 'alerts.view' | 'alerts.manage' | 'zones.manage' | 'sos.view'
-  | 'sos.manage' | 'camps.manage' | 'incidents.work' | 'incidents.manage' | 'announcements.manage' | 'overview.view'
+  | 'sos.manage' | 'camps.manage' | 'calls.answer' | 'incidents.work' | 'incidents.manage' | 'announcements.manage' | 'overview.view'
   | 'exports.create' | 'users.manage' | 'audit.view' | 'system.view';
 export interface User {
   id: number; name: string; email: string; phone: string | null; role: Role; emergency_name: string | null;
-  emergency_phone: string | null; medical_notes: string | null; created_at: string; must_change_password: boolean;
+  emergency_phone: string | null; medical_notes: string | null; created_at: string; must_change_password: boolean; on_duty: boolean;
   permissions: Permission[];
 }
 export interface Announcement {
@@ -71,6 +73,7 @@ export interface PublicIncident { kind: string; title: string; place: string | n
 export interface MySpace {
   cases: { reference: string; kind: 'missing' | 'found'; status: string; name: string | null; place: string | null; created_at: string; confirmed: number; being_reviewed: number }[];
   sos: { reference: string; need: string; status: SosStatus; ambulance: string | null; eta_minutes: number | null; created_at: string }[];
+  calls: { reference: string; reason: string; status: CallStatus; doctor: string | null; advice: string | null; sos_reference: string | null; created_at: string }[];
   incidents: { reference: string; kind: string; place: string | null; status: IncidentStatus; created_at: string }[];
   family: { name: string; code: string; members: number } | null;
 }

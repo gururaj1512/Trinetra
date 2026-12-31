@@ -11,7 +11,7 @@ interface Session {
 }
 const Context = createContext<Session | null>(null);
 const LISTS = [['case', 'lost-found-reports'], ['incident', 'problem-reports']] as const;
-const SINGLE = [['sos', 'sos'], ['family', 'family-token']] as const;
+const SINGLE = [['sos', 'sos'], ['call', 'doctor-call'], ['family', 'family-token']] as const;
 
 /** Move records made on this device before signing in to the account, then forget their private codes here. */
 async function claimRecords() {

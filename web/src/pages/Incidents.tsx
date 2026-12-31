@@ -1,4 +1,4 @@
-import { CheckCheck, Hand, MapPinned, Undo2, UserPlus, Wrench } from 'lucide-react';
+import { CheckCheck, Hand, MapPinned, Stethoscope, Undo2, UserPlus, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Map, { Pin, type Point } from '../components/map/Map';
@@ -54,7 +54,7 @@ export default function Incidents() {
 }
 
 function Detail({ item, manager, onClose, onChange }: { item: Incident; manager: boolean; onClose: () => void; onChange: () => void }) {
-  const { user } = useSession();
+  const { user, can } = useSession();
   const { toast } = useFeedback();
   const people = useApi<{ id: number; name: string; role: keyof typeof ROLE_NAMES; busy_with: number }[]>(manager ? '/incidents/assignees' : null).data ?? [];
   const [person, setPerson] = useState(item.assigned_to ? String(item.assigned_to) : '');
@@ -84,6 +84,7 @@ function Detail({ item, manager, onClose, onChange }: { item: Incident; manager:
           <Button busy={busy} disabled={!person || person === String(item.assigned_to)} onClick={() => send({ assigned_to: Number(person) }, 'Assigned')}><UserPlus size={16} aria-hidden /> Assign</Button></div>}
         <div className="flex flex-wrap gap-2">
           {manager && item.status === 'new' && <Button variant="secondary" disabled={busy} onClick={() => send({ status: 'verified' }, 'Marked as checked')}><CheckCheck size={16} aria-hidden /> It is real</Button>}
+          {open && can('cases.view') && <Button asChild variant="secondary"><Link to={`/doctor?${new URLSearchParams({ at: `${item.lat},${item.lon}`, place: item.place ?? '', details: item.description.slice(0, 250) })}`}><Stethoscope size={16} aria-hidden /> Someone is hurt: call a doctor</Link></Button>}
           {!item.assigned_to && item.status === 'verified' && !manager && <Button busy={busy} onClick={() => send({ assigned_to: user!.id }, 'The task is yours')}><Hand size={16} aria-hidden /> I will do this</Button>}
           {open && (item.mine || (manager && item.status !== 'new')) && <Button variant={item.mine ? 'primary' : 'secondary'} disabled={busy} onClick={() => send({ status: 'resolved' }, 'Marked as solved', true)}><CheckCheck size={16} aria-hidden /> Solved</Button>}
           {open && item.mine && <Button variant="ghost" disabled={busy} onClick={() => send({ assigned_to: null }, 'Given back', true)}><Undo2 size={16} aria-hidden /> Give back</Button>}

@@ -2,6 +2,7 @@
 const COMMANDS: [path: string, phrases: string[]][] = [
   ['/', ['home', 'main page', 'होम', 'मुख्य पेज']],
   ['/sos', ['sos', 'emergency', 'ambulance', 'help me', 'आपातकाल', 'एम्बुलेंस', 'बचाओ']],
+  ['/doctor', ['doctor', 'call a doctor', 'video call', 'डॉक्टर', 'वीडियो कॉल']],
   ['/lost-found', ['lost and found', 'lost', 'missing', 'खोया', 'खो गया', 'खो गई', 'लापता']],
   ['/map', ['map', 'maps', 'directions', 'route', 'navigation', 'नक्शा', 'रास्ता']],
   ['/sacred-sites', ['sacred sites', 'sacred', 'temple', 'temples', 'ghat', 'ghats', 'मंदिर', 'घाट']],

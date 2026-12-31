@@ -17,12 +17,12 @@ apt-get install -yq docker.io docker-compose-v2 git curl python3
 cd "$FOLDER"
 
 if [ ! -f .env ]; then
+  address=$(curl -4fsS --retry 5 https://checkip.amazonaws.com)
   # sslip.io gives every IP address a free name, which HTTPS needs. Set SITE_ADDRESS to use your own domain.
-  if [ -z "${SITE_ADDRESS:-}" ]; then
-    address=$(curl -4fsS --retry 5 https://checkip.amazonaws.com)
-    SITE_ADDRESS="${address//./-}.sslip.io"
-  fi
-  python3 scripts/create_env.py TRINETRA_DEMO_MODE=true TRINETRA_SECURE_COOKIES=true "SITE_ADDRESS=$SITE_ADDRESS"
+  # The relay for video calls takes the address itself, and a random secret that only this server knows.
+  python3 scripts/create_env.py TRINETRA_DEMO_MODE=true TRINETRA_SECURE_COOKIES=true \
+    "SITE_ADDRESS=${SITE_ADDRESS:-${address//./-}.sslip.io}" \
+    "TRINETRA_TURN_HOST=$address" "TRINETRA_TURN_SECRET=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
 fi
 
 docker compose --profile public up -d --build

@@ -18,7 +18,8 @@ GUARDED = {
     "footage.use": ("get", "/api/cameras"), "alerts.view": ("get", "/api/alerts"),
     "alerts.manage": ("patch", "/api/alerts/1"), "zones.manage": ("post", "/api/zones"),
     "sos.view": ("get", "/api/medical/sos"), "sos.manage": ("patch", "/api/medical/sos/1"),
-    "camps.manage": ("post", "/api/camps"), "incidents.work": ("get", "/api/incidents"),
+    "camps.manage": ("post", "/api/camps"), "calls.answer": ("put", "/api/calls/duty"),
+    "incidents.work": ("get", "/api/incidents"),
     "incidents.manage": ("get", "/api/incidents/assignees"), "announcements.manage": ("post", "/api/announcements"),
     "overview.view": ("get", "/api/admin/overview"), "exports.create": ("get", "/api/admin/export/cases.csv"),
     "users.manage": ("get", "/api/admin/users"), "audit.view": ("get", "/api/admin/audit"),
@@ -31,7 +32,7 @@ def test_each_role_reaches_exactly_its_own_pages(client, role):
     assert set(GUARDED) == set(PERMISSIONS)
     sign_in(client, role)
     bodies = {"alerts.manage": {"status": "open"}, "zones.manage": {"name": "Z", "lat": 1, "lon": 1},
-              "sos.manage": {}, "cases.review": {"status": "pending"},
+              "sos.manage": {}, "calls.answer": {"on_duty": True}, "cases.review": {"status": "pending"},
               "camps.manage": {"name": "C", "lat": 1, "lon": 1},
               "announcements.manage": {"title": "T"}}
     for permission, (method, url) in GUARDED.items():

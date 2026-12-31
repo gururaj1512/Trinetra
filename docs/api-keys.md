@@ -59,6 +59,7 @@ a browser. It stops at 6,000 pictures a day and only serves the area around the 
 | [USGS](https://earthquake.usgs.gov/fdsnws/event/1/) | Earthquakes | Public domain |
 | [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) | Daily satellite picture | Open, credit NASA |
 | [OpenFreeMap](https://openfreemap.org/) | Base map | Open, credit OpenStreetMap |
+| [Cloudflare STUN](https://developers.cloudflare.com/realtime/turn/) | Finding a browser's public address for video calls | Free and unlimited. Sees the address, never the call |
 | Nominatim, Overpass, FOSSGIS routing | Search, places, routes | Shared servers with fair-use limits |
 
 The server saves every answer for a while, so one hundred visitors cause no more requests than one.

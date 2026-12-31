@@ -11,6 +11,7 @@ import Home from './pages/Home';
 const Account = lazy(() => import('./pages/Account'));
 const Analysis = lazy(() => import('./pages/Analysis'));
 const Conditions = lazy(() => import('./pages/Conditions'));
+const Doctor = lazy(() => import('./pages/Doctor'));
 const Family = lazy(() => import('./pages/Family'));
 const Incidents = lazy(() => import('./pages/Incidents'));
 const Login = lazy(() => import('./pages/Login'));
@@ -49,6 +50,7 @@ export default function App() {
                 <Route path="family" element={<Family />} />
                 <Route path="conditions" element={<Conditions />} />
                 <Route path="report" element={<ReportProblem />} />
+                <Route path="doctor" element={<Doctor />} />
                 <Route path="sos" element={<SosPage />} />
                 <Route path="login" element={<Login />} />
                 <Route path="account" element={<Guard><Account /></Guard>} />
