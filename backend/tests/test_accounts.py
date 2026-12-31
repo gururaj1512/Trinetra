@@ -252,3 +252,17 @@ def test_an_older_database_gets_the_new_columns(settings):
     db.init_db()
     db.init_db()
     assert db.row("SELECT reference, user_id FROM sos") == {"reference": "S-1", "user_id": None}
+
+
+def test_demo_records_can_be_removed_without_touching_others(client, capsys):
+    from app import seed_demo
+
+    client.post("/api/sos", json=SOS | {"phone": "+91 11111 11111"})
+    before = {t: len(db.rows(f"SELECT * FROM {t}")) for t in ("users", "sos", "alerts", "incidents", "cases")}  # noqa: S608
+    assert seed_demo.main(["--password", "demo-pass-1"]) == 0
+    assert seed_demo.main([]) == 1
+    login = {"email": "control@demo.example", "password": "demo-pass-1"}
+    assert client.post("/api/session", json=login).json()["user"]["role"] == "control"
+    assert len(client.get("/api/incidents").json()) == 5
+    assert seed_demo.main(["--remove"]) == 0
+    assert {t: len(db.rows(f"SELECT * FROM {t}")) for t in before} == before  # noqa: S608
