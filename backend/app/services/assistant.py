@@ -34,7 +34,7 @@ KEYWORDS = {
     "route": "route way reach direction directions map go walk रास्ता मार्ग नक्शा कैसे",
 }
 PAGES = {
-    "emergency": "/sos", "lost": "/lost-found", "family": "/family", "weather": "/disaster",
+    "emergency": "/sos", "lost": "/lost-found", "family": "/family", "weather": "/conditions",
     "problem": "/report", "crowd": "/map", "hospital": "/map?show=hospital", "toilets": "/map?show=toilets",
     "water": "/map?show=water", "worship": "/map?show=worship", "route": "/map",
 }

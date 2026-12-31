@@ -244,7 +244,7 @@ def refresh_alerts() -> dict:
             raise_alert(
                 factor["name"], "critical" if factor["score"] >= 80 else "warning",
                 ALERT_TITLES[factor["name"]], key=key, detail=factor["reason"],
-                link="/disaster",
+                link="/conditions",
             )
         else:
             resolve(key)

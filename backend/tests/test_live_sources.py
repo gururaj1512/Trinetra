@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from app import db
-from app.services import conditions, official_warnings, traffic
+from app.services import conditions, http_cache, official_warnings, traffic
 from app.services.http_cache import SourceUnavailable
 
 from .conftest import sign_in
@@ -38,6 +38,7 @@ def sachet(client, monkeypatch):
     """A stand-in for the service: {identifier: (message, polygon)}."""
     published = {}
     monkeypatch.setattr(official_warnings, "_waiting", [])
+    monkeypatch.setattr(http_cache, "_status", {})
 
     def check():
         monkeypatch.setattr(official_warnings, "_tried_at", float("-inf"))
@@ -88,6 +89,9 @@ def test_a_failed_check_is_not_reported_as_all_clear(sachet, monkeypatch):
     _, check = sachet
     monkeypatch.setattr(httpx, "get", lambda *a, **k: answer("maintenance"))
     check()
+    official_warnings.refresh()  # an idle tick between two checks must not look like an answer
+    [status] = [s for s in http_cache.health() if s["name"] == "official warnings"]
+    assert not status["ok"]
     with pytest.raises(SourceUnavailable):
         official_warnings.current()
 

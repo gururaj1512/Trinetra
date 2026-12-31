@@ -99,8 +99,10 @@ def _read(identifier: str) -> None:
 def refresh() -> None:
     """Called often by housekeeping. Asks for the list every 15 minutes and reads new warnings in batches."""
     global _checked_at, _tried_at
+    if not _waiting and time.monotonic() - _tried_at < CHECK_EVERY:
+        return
     try:
-        if not _waiting and time.monotonic() - _tried_at >= CHECK_EVERY:
+        if not _waiting:
             _tried_at = time.monotonic()
             page = _get(get_settings().warnings_url)
             listed = list(dict.fromkeys(re.findall(r"FetchXMLFile\?identifier=(\d+)", page)))
