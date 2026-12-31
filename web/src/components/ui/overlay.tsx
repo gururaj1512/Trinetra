@@ -65,10 +65,10 @@ export function Tabs<T extends string>({ tabs, value, onChange, children }:
   { tabs: readonly (readonly [T, string, number?])[]; value: T; onChange: (tab: T) => void; children: ReactNode }) {
   return (
     <RadixTabs.Root value={value} onValueChange={(next) => onChange(next as T)}>
-      <RadixTabs.List className="mb-6 flex gap-1 overflow-x-auto rounded-xl bg-sunken p-1 sm:w-fit">
+      <RadixTabs.List className="scroll-hint mb-6 flex gap-1 overflow-x-auto rounded-xl p-1 sm:w-fit">
         {tabs.map(([id, label, count]) => (
           <RadixTabs.Trigger key={id} value={id}
-            className="flex min-h-9 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap text-muted hover:text-ink data-[state=active]:bg-surface data-[state=active]:text-ink data-[state=active]:shadow-sm">
+            className="flex min-h-9 flex-1 items-center justify-center gap-2 rounded-lg px-2.5 text-[13px] font-medium whitespace-nowrap text-muted sm:px-4 sm:text-sm hover:text-ink data-[state=active]:bg-surface data-[state=active]:text-ink data-[state=active]:shadow-sm">
             {label}{count ? <span className="rounded-full bg-danger px-1.5 text-xs font-semibold text-white">{count}</span> : null}
           </RadixTabs.Trigger>))}
       </RadixTabs.List>

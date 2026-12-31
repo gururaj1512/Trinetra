@@ -180,3 +180,18 @@ body {
     transition: none !important;
   }
 }
+
+/* A soft shadow on the side where a row of tabs goes on. The first two layers cover it at either end. */
+.scroll-hint {
+  background:
+    linear-gradient(to right, var(--sunken) 40%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--sunken) 40%, transparent) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, rgb(0 0 0 / 0.22), transparent) left / 0.9rem 100% no-repeat,
+    linear-gradient(to left, rgb(0 0 0 / 0.22), transparent) right / 0.9rem 100% no-repeat,
+    var(--sunken);
+}
+
+/* A dark base map without a second set of saved files. */
+.dark .leaflet-gl-layer canvas {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85);
+}

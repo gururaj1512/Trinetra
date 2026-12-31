@@ -91,7 +91,7 @@ export default function Conditions() {
               <p className="font-display text-4xl font-semibold">{air.aqi} <span className="font-sans text-base font-normal text-muted">US air quality index</span></p>
               <p className="mt-1 mb-4 text-sm text-muted">Fine dust PM2.5 {air.pm2_5} µg/m³ · PM10 {air.pm10} µg/m³</p>
               {air.hours.length > 1 && <LineChart label="Air quality index per hour" points={air.hours.map((h) => ({ x: h.time.slice(11, 16), y: h.aqi }))} />}
-              <p className="mt-3 text-xs text-muted">US index, where above 150 is unhealthy. India's own index uses other limits. This is a regional model, not a street sensor.</p>
+              <p className="mt-3 text-xs text-muted">US index, where above 150 is unhealthy. The risk level stays lower than for a storm, because bad air harms over hours: rest often, and wear a mask if you are sensitive. India's own index uses other limits. This is a regional model, not a street sensor.</p>
             </> : <Empty>Air quality is not reachable right now.</Empty>}
           </Card>
           <Card title="River flow near the Sangam" icon={Waves} aside={river && age(river.age_seconds)}>

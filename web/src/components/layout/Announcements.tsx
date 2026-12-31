@@ -1,13 +1,12 @@
 import { Megaphone, X } from 'lucide-react';
 import type { Announcement } from '../../lib/api';
 import { cn } from '../../lib/cn';
-import { useApi, useStored } from '../../lib/hooks';
+import { useStored } from '../../lib/hooks';
 
 /** The most important current message on every page, until the visitor closes it. */
-export default function AnnouncementBar() {
-  const { data } = useApi<Announcement[]>('/announcements', 60_000);
+export default function AnnouncementBar({ items }: { items: Announcement[] | null }) {
   const [closed, setClosed] = useStored<number[]>('closed-announcements', []);
-  const shown = data?.find((item) => item.severity !== 'info' && !closed.includes(item.id));
+  const shown = items?.find((item) => item.severity !== 'info' && !closed.includes(item.id));
   if (!shown) return null;
   return (
     <div role={shown.severity === 'critical' ? 'alert' : 'status'}
