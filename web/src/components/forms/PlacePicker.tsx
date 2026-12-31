@@ -1,8 +1,9 @@
 import { LocateFixed, Search } from 'lucide-react';
 import { useState } from 'react';
-import { api } from '../lib/api';
-import { locate, useAction, useEvent } from '../lib/hooks';
-import Map, { Pin, type Point } from './Map';
+import { api } from '../../lib/api';
+import { locate, useAction, useEvent } from '../../lib/hooks';
+import { Button } from '../ui';
+import Map, { Pin, type Point } from '../map/Map';
 
 export interface Picked { name: string; at: Point }
 const written = (at: Point) => `${at[0].toFixed(5)}, ${at[1].toFixed(5)}`;
@@ -26,20 +27,20 @@ export function PlaceSearch({ label, value, onChange }:
         <input className="field" aria-label={label} value={text} placeholder={value?.name ?? 'Search a place'}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } }} />
-        <button type="button" className="btn btn-secondary px-3" onClick={search} disabled={busy} aria-label={`Search ${label}`}><Search size={16} /></button>
-        <button type="button" className="btn btn-secondary px-3" disabled={busy} aria-label={`Use my location for ${label}`}
+        <Button variant="secondary" size="icon" onClick={search} disabled={busy} aria-label={`Search ${label}`}><Search size={16} /></Button>
+        <Button variant="secondary" size="icon" disabled={busy} aria-label={`Use my location for ${label}`}
           onClick={() => void run(async () => { const p = await locate(); pick({ name: 'My location', at: [p.lat, p.lon] }); })}>
           <LocateFixed size={16} />
-        </button>
+        </Button>
       </div>
-      {error && <p role="alert" className="mt-1 text-sm text-red-800">{error}</p>}
+      {error && <p role="alert" className="mt-1 text-sm text-danger-ink">{error}</p>}
       {found && (
-        <ul className="mt-1 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white text-sm">
-          {found.length === 0 && <li className="p-3 text-stone-600">Nothing found near the event.</li>}
+        <ul className="mt-1 divide-y divide-line rounded-lg border border-line bg-surface text-sm">
+          {found.length === 0 && <li className="p-3 text-muted">Nothing found near the event.</li>}
           {found.map((p) => (
             <li key={`${p.lat},${p.lon}`}>
-              <button type="button" className="w-full p-3 text-left hover:bg-saffron-50" onClick={() => pick({ name: p.name, at: [p.lat, p.lon] })}>
-                <b>{p.name}</b><span className="block text-stone-600">{p.address}</span>
+              <button type="button" className="w-full p-3 text-left hover:bg-sunken" onClick={() => pick({ name: p.name, at: [p.lat, p.lon] })}>
+                <b>{p.name}</b><span className="block text-muted">{p.address}</span>
               </button>
             </li>))}
         </ul>)}
@@ -58,7 +59,7 @@ export default function PlacePicker({ label, value, onChange }:
         onPick={(at) => onChange({ name: written(at), at })}>
         {value && <Pin at={value.at} />}
       </Map>
-      <p className="text-xs text-stone-600">{value ? `Chosen: ${value.name}` : 'You can also tap the map.'}</p>
+      <p className="text-xs text-muted">{value ? `Chosen: ${value.name}` : 'You can also tap the map.'}</p>
     </div>
   );
 }
