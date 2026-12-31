@@ -15,7 +15,8 @@ sunstroke|seizures?|convuls\w*|epilep\w*|pains?|painful|(chest|heart)\ (is\ )?(t
 suffocat\w*|breathless\w*|breath(ing|e)?|snake\w*|scorpion|bitten|drown\w*|burn(t|ed|s|ing)?|on\ fire|fire|poison\w*
 overdose|electrocut\w*|electric\ shock|fell|fallen\ (down|on|off|from|into)|broken\ (arm|leg|bone|hand|foot|hip|neck)
 fractur\w*|trampl\w*|crushed|dying|died|is\ dead|suicide|kill\ (myself|himself|herself)|stabb?ed|shot
-attacked|assault\w*|molest\w*|raped?|kidnap\w*|vomit\w*|dizz\w*|fever|(feel|feeling|is|am|very)\ (sick|ill|unwell)|allergic|labou?r\ pains?
+attacked|assault\w*
+molest\w*|raped?|kidnap\w*|vomit\w*|dizz\w*|fever|(feel|feeling|is|am|very)\ (sick|ill|unwell)|allergic|labou?r\ pains?
 behosh|saans|dard|khoon|chot|saanp|bachao|doob\w*|gir\ ga\w*|jal\ ga\w*|ulti|chakkar|bukhar|zehar|mar\ (gay|rah)\w*
 ^\W*(please\ )?help(\ me|\ us)?(\ please)?\W*$
 """
