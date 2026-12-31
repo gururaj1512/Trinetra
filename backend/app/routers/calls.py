@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from .. import db
 from ..permissions import allows
-from ..security import MaybeUser, new_reference, new_token, owns, rate_limit, require, token_matches
+from ..security import MaybeUser, limit_phone, new_reference, new_token, owns, rate_limit, require, token_matches
 from ..services import calls
 from ..services.alerts import resolve
 from ..services.notifications import log, notify
@@ -72,8 +72,9 @@ def set_duty(body: Duty, user: Doctor) -> dict:
     return {"on_duty": body.on_duty}
 
 
-@router.post("", status_code=201, dependencies=[rate_limit("call", 6, 300)])
+@router.post("", status_code=201, dependencies=[rate_limit("call", 60, 300)])
 def start_call(body: CallIn, user: MaybeUser) -> dict:
+    limit_phone("call", body.phone, 6, 300)
     if not calls.duty()["on_duty"]:
         raise HTTPException(409, "Nobody from the medical team is on duty right now. Call 108, or send an SOS request.")
     if user:

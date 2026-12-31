@@ -70,9 +70,9 @@ export default function CallScreen({ title, note, local, remote, connected, answ
             {!(connected && hasPicture) && <div className="absolute inset-0 grid place-content-center justify-items-center gap-4 p-8 pb-32 text-center">
               <span className={cn('grid size-28 place-items-center rounded-full bg-white/10', !connected && 'animate-pulse')}><UserRound size={52} aria-hidden /></span>
               <p className="max-w-xs text-lg">{connected ? 'Connected with sound only' : note}</p></div>}
-            <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-4 bg-linear-to-b from-black/60 to-transparent p-4 pb-10 sm:p-6 sm:pb-12">
+            <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-4 bg-linear-to-b from-black/75 via-black/45 to-transparent p-4 pb-10 sm:p-6 sm:pb-12">
               <div><Dialog.Title className="notranslate text-2xl leading-tight">{title}</Dialog.Title>
-                <p role="status" className="text-sm text-white/80">{connected && answeredAt ? <Duration since={answeredAt} /> : note}</p></div>
+                <p role="status" className="mt-1 w-fit rounded-full bg-black/55 px-2.5 py-0.5 text-sm font-medium">{connected && answeredAt ? <Duration since={answeredAt} /> : note}</p></div>
               {local && <div className="w-24 shrink-0 overflow-hidden rounded-xl border border-white/25 bg-black sm:w-40">
                 {camera && !dark ? <Picture stream={local} muted label="Your own picture" className={cn('aspect-4/3 w-full object-cover', !back && '-scale-x-100')} />
                   : <p className="grid aspect-4/3 place-items-center p-2 text-center text-xs text-white/80">Your camera is off</p>}</div>}

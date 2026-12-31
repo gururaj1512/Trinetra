@@ -104,7 +104,7 @@ Picking up is one database update that succeeds only while the call still rings,
 
 | Situation | What happens |
 | --- | --- |
-| Nobody picks up | Missed after 60 seconds, or after 3 minutes while everyone on duty is in another call |
+| Nobody picks up | Missed after 60 seconds, or after 3 minutes while everyone on duty is in another call. When somebody becomes free, a waiting call rings for a full minute |
 | The caller closes the page while it rings | The call ends after 20 seconds |
 | The connection breaks during the call | It reconnects by itself. The call ends when one side is gone for 60 seconds |
 | The server restarts | Browsers reconnect, and the call goes on |

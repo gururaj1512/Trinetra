@@ -4,6 +4,7 @@ import base64
 import hashlib
 import hmac
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from starlette.websockets import WebSocketDisconnect
@@ -168,6 +169,35 @@ def test_unanswered_and_abandoned_calls_are_closed(client, monkeypatch):
     assert client.patch(f"/api/calls/{missed}", json={"called_back": True}, headers=doctor).status_code == 200
     assert client.get("/api/calls", headers=doctor).json()["to_call_back"] == 0
     assert not [a for a in client.get("/api/alerts", headers=doctor).json() if a["kind"] == "call"]
+
+
+def test_a_waiting_caller_still_rings_when_a_doctor_becomes_free(client):
+    def waited(reference: str, seconds: int) -> str:
+        stamp = (datetime.now(UTC) - timedelta(seconds=seconds)).isoformat(timespec="seconds")
+        db.execute("UPDATE calls SET created_at = ? WHERE reference = ?", stamp, reference)
+        calls.sweep()
+        return db.row("SELECT status FROM calls WHERE reference = ?", reference)["status"]
+
+    doctor = cookie(client, "medical")
+    with client.websocket_connect("/api/calls/team", headers=doctor) as line:
+        current = f"/api/calls/{client.post('/api/calls', json=CALL).json()['reference']}"
+        client.post(f"{current}/answer", headers=doctor)
+        waiting = client.post("/api/calls", json=CALL).json()["reference"]
+        assert waited(waiting, 100) == "ringing"  # the only doctor is in a call
+        client.post(f"{current}/end", headers=doctor)
+        ringing(line, 1)
+        assert waited(waiting, 105) == "ringing"  # free since a moment ago, so it rings for a full minute
+        calls._queue["last_full"] -= timedelta(seconds=calls.RING_SECONDS + 1)
+        assert waited(waiting, 170) == "missed"
+
+
+def test_one_shared_network_does_not_block_other_callers(client):
+    with client.websocket_connect("/api/calls/team", headers=cookie(client, "medical")):
+        for path in ("/api/calls", "/api/sos"):
+            body = CALL if path == "/api/calls" else {"need": "ambulance", "lat": 25.4, "lon": 81.9}
+            same = [client.post(path, json=body | {"phone": "+91 00000 00000"}).status_code for _ in range(7)]
+            assert same == [201] * 6 + [429]
+            assert client.post(path, json=body | {"phone": "+91 00000 00001"}).status_code == 201
 
 
 def test_a_lost_connection_ends_the_call_after_a_while(client):

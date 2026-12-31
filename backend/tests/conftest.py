@@ -72,7 +72,7 @@ def client(database, monkeypatch):
         monkeypatch.setattr(module, "start", lambda: None)
         monkeypatch.setattr(module, "stop", lambda: None)
     security._hits.clear()
-    for state in (calls._team, calls._sides, calls._left):
+    for state in (calls._team, calls._sides, calls._left, calls._queue):
         state.clear()
     http_cache._failures.clear()
     http_cache._status.clear()

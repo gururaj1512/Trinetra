@@ -142,6 +142,11 @@ def check_rate(key: str, limit: int, seconds: int) -> None:
     hits.append(time.monotonic())
 
 
+def limit_phone(name: str, phone: str, limit: int, seconds: int) -> None:
+    """For emergencies. Thousands of phones can share one network address, so each number has its own limit too."""
+    check_rate(f"{name}-phone:{''.join(c for c in phone if c.isdigit())[-10:]}", limit, seconds)
+
+
 def rate_limit(name: str, limit: int, seconds: int):
     """Limit calls per client address. State is in memory, so it suits one process."""
 
