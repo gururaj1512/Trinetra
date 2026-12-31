@@ -5,6 +5,7 @@ import hmac
 import secrets
 import time
 from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -16,11 +17,18 @@ from .permissions import ROLE_PERMISSIONS, Permission, allows
 
 COOKIE = "trinetra_session"
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1, "maxmem": 64 * 1024 * 1024}
+# Each hash needs 16 MB on purpose. One thread for all of them keeps a rush of sign-ins from filling
+# a small server: with a hash in every request thread, 12 sign-ins at once held 130 MB for good.
+_hasher = ThreadPoolExecutor(1, thread_name_prefix="password")
+
+
+def _digest(password: str, salt: bytes) -> str:
+    return _hasher.submit(hashlib.scrypt, password.encode(), salt=salt, **_SCRYPT).result().hex()
 
 
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
-    return f"{salt.hex()}:{hashlib.scrypt(password.encode(), salt=salt, **_SCRYPT).hex()}"
+    return f"{salt.hex()}:{_digest(password, salt)}"
 
 
 _NOBODY = hash_password(secrets.token_hex(16))
@@ -29,7 +37,7 @@ _NOBODY = hash_password(secrets.token_hex(16))
 def password_matches(password: str, stored: str | None) -> bool:
     """Takes the same time for an unknown account, so answers do not reveal who is registered."""
     salt, digest = (stored or _NOBODY).split(":")
-    actual = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), **_SCRYPT).hex()
+    actual = _digest(password, bytes.fromhex(salt))
     return hmac.compare_digest(actual, digest) and stored is not None
 
 
