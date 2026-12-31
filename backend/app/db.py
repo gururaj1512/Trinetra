@@ -120,7 +120,8 @@ CREATE TABLE IF NOT EXISTS members (
 );
 CREATE TABLE IF NOT EXISTS warnings (
     identifier TEXT PRIMARY KEY, event TEXT, severity TEXT, certainty TEXT, headline TEXT, headline_hi TEXT,
-    instruction TEXT, sender TEXT, effective TEXT, expires TEXT, applies INTEGER NOT NULL
+    instruction TEXT, sender TEXT, effective TEXT, expires TEXT, applies INTEGER NOT NULL,
+    replaces TEXT, listed TEXT  -- numbers of older messages, and a fingerprint of the entry in the list
 );
 CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, stored_at REAL NOT NULL);
 """

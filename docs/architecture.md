@@ -76,7 +76,8 @@ sequenceDiagram
 ## Official warnings
 
 Every 15 minutes the server reads the public list of the SACHET system of India's National Disaster Management Authority.
-Each new warning is an XML file with a map outline, and only warnings whose outline contains the event are shown.
+Each warning is an XML file with a map outline, and only warnings whose outline contains the event are shown.
+An update can keep the number of the warning it changes, so current warnings are read again every time, and old ones when their entry in the list changes.
 If the last complete check is too old, the page says that warnings could not be checked. It never says "no warnings" without having looked.
 
 ## Footage

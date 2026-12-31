@@ -80,9 +80,34 @@ def test_a_cancelled_warning_disappears(sachet):
     published["1"] = (cap(), AROUND)
     check()
     assert len(official_warnings.current()["items"]) == 1
-    published["2"] = (cap(kind="Cancel", references="Uttar-Pradesh-SDMA,1,2026-12-30T21:38:19+05:30"), AROUND)
+    published["2"] = (cap(kind="Cancel", references="Uttar-Pradesh-SDMA,IN-1_65,2026-12-30T21:38:19+05:30"), AROUND)
     check()
     assert official_warnings.current()["items"] == []
+
+
+@pytest.mark.parametrize("change", [{"kind": "Cancel"}, {"severity": "Extreme"}])
+def test_an_update_may_keep_the_same_number(sachet, change):
+    published, check = sachet
+    published["7"] = (cap(severity="Moderate"), AROUND)
+    check()
+    assert official_warnings.current()["items"][0]["severity"] == "Moderate"
+    severity = change.pop("severity", "Moderate")
+    published["7"] = (cap(severity, references="IMD-Lucknow,IN-7_65,2026-12-31T13:22:02+05:30", **change), AROUND)
+    check()
+    left = [w["severity"] for w in official_warnings.current()["items"]]
+    assert left == ([] if "kind" in change else ["Extreme"])
+
+
+def test_an_expired_warning_is_read_again_only_when_its_entry_changes(sachet, monkeypatch):
+    published, check = sachet
+    published["8"] = (cap(hours=-1), AROUND)
+    check()
+    published["8"] = (cap(), AROUND)
+    check()
+    assert official_warnings.current()["items"] == []  # the list still shows the old entry, so nothing was asked
+    monkeypatch.setattr(official_warnings, "_listed", lambda page: {"8": "changed"})
+    check()
+    assert len(official_warnings.current()["items"]) == 1
 
 
 def test_a_failed_check_is_not_reported_as_all_clear(sachet, monkeypatch):

@@ -4,6 +4,7 @@ The list has no location filter, so each warning's own area is compared with the
 are read a few at a time in the background and kept, because one refresh can bring a hundred of them.
 """
 
+import hashlib
 import logging
 import re
 import time
@@ -23,7 +24,7 @@ CAP = "{urn:oasis:names:tc:emergency:cap:1.2}"
 CHECK_EVERY, BATCH, MAX_BYTES = 900, 15, 4 * 1024 * 1024
 STALE_AFTER = 3 * 3600
 SCORES = {"Extreme": 90, "Severe": 65, "Moderate": 40, "Minor": 20}
-_waiting: list[str] = []
+_waiting: list[tuple[str, str]] = []
 _checked_at = _tried_at = float("-inf")
 
 
@@ -70,7 +71,8 @@ def parse(xml: str) -> dict:
         raise ValueError("no information block")
     return {
         "status": text(root, "status"), "type": text(root, "msgType"),
-        "replaces": re.findall(r",(\d+),", text(root, "references") or ""),
+        # Written as "sender,IN-1798703553082009_65,time". An update can keep the number of the message it changes.
+        "replaces": re.findall(r",(?:IN-)?(\d+)(?:_\d+)?,", text(root, "references") or ""),
         "event": text(main, "event"), "severity": text(main, "severity"), "certainty": text(main, "certainty"),
         "headline": text(main, "headline"), "headline_hi": text(infos.get("hi"), "headline"),
         "instruction": text(main, "instruction"), "sender": text(root, "sender"),
@@ -82,18 +84,24 @@ def _utc(value: str | None) -> str | None:
     return datetime.fromisoformat(value).astimezone(UTC).isoformat(timespec="seconds") if value else None
 
 
-def _read(identifier: str) -> None:
+def _listed(page: str) -> dict[str, str]:
+    """Each number on the list with a fingerprint of its entry, which changes when the warning does."""
+    entries = re.findall(r"<item\b.*?</item>", page, re.DOTALL) or page.splitlines()
+    return {number: hashlib.sha256(entry.encode()).hexdigest()[:16]
+            for entry in entries for number in re.findall(r"FetchXMLFile\?identifier=(\d+)", entry)}
+
+
+def _read(identifier: str, listed: str) -> None:
     settings = get_settings()
     warning = parse(_document("FetchXMLFile", identifier))
     status, kind, replaces = (warning.pop(k) for k in ("status", "type", "replaces"))
-    for old in replaces:
-        db.execute("UPDATE warnings SET applies = 0 WHERE identifier = ?", old)
     applies = False
     if status == "Actual" and kind != "Cancel" and (warning["expires"] or "") > db.now():
         areas = _polygons(_document("FetchPolygonXMLFile", identifier))
         applies = any(inside(settings.event_lat, settings.event_lon, area) for area in areas if len(area) > 2)
     db.execute("DELETE FROM warnings WHERE identifier = ?", identifier)
-    db.insert("warnings", identifier=identifier, **warning, applies=int(applies))
+    db.insert("warnings", identifier=identifier, **warning, applies=int(applies), listed=listed,
+              replaces="".join(f",{old}," for old in replaces if old != identifier))
 
 
 def refresh() -> None:
@@ -105,20 +113,21 @@ def refresh() -> None:
         if not _waiting:
             _tried_at = time.monotonic()
             page = _get(get_settings().warnings_url)
-            listed = list(dict.fromkeys(re.findall(r"FetchXMLFile\?identifier=(\d+)", page)))
+            listed = _listed(page)
             if not listed:
                 raise ValueError("empty list")
-            known = {r["identifier"] for r in db.rows("SELECT identifier FROM warnings")}
-            # Oldest first, so that an update is read after the warning that it replaces.
-            _waiting.extend(i for i in reversed(listed) if i not in known)
+            # Current warnings are read again every time, because an update can keep the same number.
+            known = {r["identifier"]: r["listed"] for r in db.rows(
+                "SELECT identifier, listed FROM warnings WHERE expires <= ? OR expires IS NULL", db.now())}
+            _waiting.extend((i, entry) for i, entry in listed.items() if known.get(i) != entry)
             db.execute("DELETE FROM warnings WHERE expires < ? AND identifier NOT IN "  # noqa: S608
                        f"({','.join('?' * len(listed))})", db.now(), *listed)
             if not _waiting:
                 _checked_at = time.monotonic()
         for _ in range(min(BATCH, len(_waiting))):
-            identifier = _waiting.pop(0)
+            identifier, entry = _waiting.pop(0)
             try:
-                _read(identifier)
+                _read(identifier, entry)
             except (ParseError, DefusedXmlException, ValueError) as error:
                 logger.warning("skipped an unreadable official warning: %s", type(error).__name__)
             if not _waiting:
@@ -135,7 +144,8 @@ def current() -> dict:
     if time.monotonic() - _checked_at > STALE_AFTER:
         raise SourceUnavailable("Official warnings could not be checked yet. See sachet.ndma.gov.in.")
     found = db.rows(
-        "SELECT * FROM warnings WHERE applies = 1 AND expires > ? ORDER BY effective DESC", db.now())
+        "SELECT * FROM warnings w WHERE applies = 1 AND expires > ? AND NOT EXISTS (SELECT 1 FROM warnings "
+        "WHERE replaces LIKE '%,' || w.identifier || ',%') ORDER BY effective DESC", db.now())
     found.sort(key=lambda warning: -SCORES.get(warning["severity"], 30))
     return {"age_seconds": round(time.monotonic() - _checked_at), "source": "SACHET, NDMA India", "items": found}
 
