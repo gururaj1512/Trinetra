@@ -1,90 +1,77 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800;900&display=swap');
+@import 'tailwindcss';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@theme {
+  --font-sans: 'Inter Variable', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-display: 'Poppins', 'Noto Sans Devanagari', system-ui, sans-serif;
+
+  --color-saffron-50: #fff7ed;
+  --color-saffron-100: #ffedd5;
+  --color-saffron-200: #fed7aa;
+  --color-saffron-300: #fdba74;
+  --color-saffron-400: #fb923c;
+  --color-saffron-500: #f97316;
+  --color-saffron-600: #ea580c;
+  --color-saffron-700: #c2410c;
+  --color-saffron-800: #9a3412;
+  --color-saffron-900: #7c2d12;
+
+  --shadow-sacred: 0 6px 20px -8px rgb(194 65 12 / 0.18);
+}
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
-  }
-  
   body {
-    font-family: 'Inter', system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    @apply bg-saffron-50 text-stone-800 antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-display text-stone-900;
+  }
+  button:not(:disabled), select, label[for] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-saffron-600);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  .font-display {
-    font-family: 'Poppins', system-ui, sans-serif;
+  .bg-sacred {
+    background-image: linear-gradient(135deg, #dd5a0c 0%, #c2410c 60%, #9a3412 100%);
   }
-  
-  .sacred-glow {
-    box-shadow: 0 0 30px rgba(249, 115, 22, 0.3);
+  .field {
+    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:text-sm disabled:bg-stone-100;
   }
-  
-  .divine-glow {
-    box-shadow: 0 0 40px rgba(249, 115, 22, 0.4);
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
-  
-  .om-pattern {
-    background-image: radial-gradient(circle at 25% 25%, rgba(249, 115, 22, 0.1) 0%, transparent 50%),
-                      radial-gradient(circle at 75% 75%, rgba(234, 88, 12, 0.1) 0%, transparent 50%);
+  .btn-primary {
+    @apply bg-saffron-700 text-white hover:bg-saffron-800;
+  }
+  .btn-secondary {
+    @apply border border-stone-300 bg-white text-stone-800 hover:bg-saffron-50;
+  }
+  .btn-danger {
+    @apply bg-red-700 text-white hover:bg-red-800;
   }
 }
 
-@layer utilities {
-  .text-shadow {
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  }
-  
-  .text-shadow-lg {
-    text-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-  }
-  
-  .backdrop-blur-sacred {
-    backdrop-filter: blur(20px);
-  }
-  
-  .glass-effect {
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-  }
-  
-  .gradient-border {
-    position: relative;
-    background: linear-gradient(135deg, #f97316, #ea580c, #dc2626);
-    padding: 2px;
-    border-radius: 12px;
-  }
-  
-  .gradient-border::before {
-    content: '';
-    position: absolute;
-    inset: 2px;
-    background: white;
-    border-radius: 10px;
-    z-index: -1;
-  }
-  
-  .floating-animation {
-    animation: float 6s ease-in-out infinite;
-  }
-  
-  @keyframes float {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-10px); }
-  }
-  
-  .pulse-glow {
-    animation: pulse-glow 2s ease-in-out infinite alternate;
-  }
-  
-  @keyframes pulse-glow {
-    from { box-shadow: 0 0 20px rgba(249, 115, 22, 0.4); }
-    to { box-shadow: 0 0 30px rgba(249, 115, 22, 0.8); }
+/* Leaflet draws above page controls by default. */
+.leaflet-container {
+  z-index: 0;
+  font: inherit;
+}
+
+/* The Google Translate banner covers the page header. */
+.skiptranslate iframe, #translate-host {
+  display: none !important;
+}
+body {
+  top: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
   }
 }

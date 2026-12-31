@@ -1,47 +1,52 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { useRef } from 'react';
-import Navbar from './components/Navbar';
-import ChatbotPopup from './components/ChatbotPopup';
-import VoiceNavigation from './components/VoiceNavigation';
-import LandingPage from './pages/LandingPage';
-import MonitoringDashboard from './pages/MonitoringDashboard';
-import CrowdDensityAnalysis from './pages/CrowdDensityAnalysis';
-import FaceRecognitionSystem from './pages/FaceRecognitionSystem';
-import BehaviorAnalysis from './pages/BehaviorAnalysis';
-import EmergencyDetection from './pages/EmergencyDetection';
-import AIGuidedMaps from './pages/AIGuidedMaps';
-import DisasterPrediction from './pages/DisasterPrediction';
-import PilgrimTracker from './pages/PilgrimTracker';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout';
+import { Loading, Page } from './components/ui';
+import { SessionProvider, Staff } from './lib/session';
+import Home from './pages/Home';
 
-function App() {
-  const chatbotRef = useRef<{ toggleChatbot: () => void } | null>(null);
+const Analysis = lazy(() => import('./pages/Analysis'));
+const Disaster = lazy(() => import('./pages/Disaster'));
+const Family = lazy(() => import('./pages/Family'));
+const Login = lazy(() => import('./pages/Login'));
+const LostFound = lazy(() => import('./pages/LostFound'));
+const MapPage = lazy(() => import('./pages/MapPage'));
+const Medical = lazy(() => import('./pages/Medical'));
+const Monitoring = lazy(() => import('./pages/Monitoring'));
+const SacredSites = lazy(() => import('./pages/SacredSites'));
+const SosPage = lazy(() => import('./pages/Sos'));
 
-  const handleChatbotToggle = () => {
-    if (chatbotRef.current && chatbotRef.current.toggleChatbot) {
-      chatbotRef.current.toggleChatbot();
-    }
-  };
+/** Addresses used by the first version of the site. */
+const MOVED = {
+  '/crowd-density': '/analysis', '/behavior-analysis': '/analysis', '/emergency-detection': '/analysis',
+  '/face-recognition': '/lost-found', '/ai-maps': '/map', '/disaster-prediction': '/disaster',
+  '/pilgrim-tracker': '/sacred-sites',
+};
 
+export default function App() {
   return (
-    <Router>
-      <div className="min-h-screen bg-gradient-to-br from-saffron-50 via-sacred-50 to-divine-50">
-        <Navbar />
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/monitoring" element={<MonitoringDashboard />} />
-          <Route path="/crowd-density" element={<CrowdDensityAnalysis />} />
-          <Route path="/face-recognition" element={<FaceRecognitionSystem />} />
-          <Route path="/behavior-analysis" element={<BehaviorAnalysis />} />
-          <Route path="/emergency-detection" element={<EmergencyDetection />} />
-          <Route path="/ai-maps" element={<AIGuidedMaps />} />
-          <Route path="/disaster-prediction" element={<DisasterPrediction />} />
-          <Route path="/pilgrim-tracker" element={<PilgrimTracker />} />
-        </Routes>
-        <ChatbotPopup ref={chatbotRef} />
-        <VoiceNavigation onChatbotToggle={handleChatbotToggle} />
-      </div>
-    </Router>
+    <BrowserRouter>
+      <SessionProvider>
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<Home />} />
+              <Route path="lost-found" element={<LostFound />} />
+              <Route path="map" element={<MapPage />} />
+              <Route path="sacred-sites" element={<SacredSites />} />
+              <Route path="family" element={<Family />} />
+              <Route path="disaster" element={<Disaster />} />
+              <Route path="sos" element={<SosPage />} />
+              <Route path="login" element={<Login />} />
+              <Route path="monitoring" element={<Staff role="admin"><Monitoring /></Staff>} />
+              <Route path="analysis" element={<Staff role="admin"><Analysis /></Staff>} />
+              <Route path="medical" element={<Staff role="medical"><Medical /></Staff>} />
+              {Object.entries(MOVED).map(([from, to]) => <Route key={from} path={from} element={<Navigate to={to} replace />} />)}
+              <Route path="*" element={<Page title="Page not found"><Link to="/" className="btn btn-primary">Go to the home page</Link></Page>} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </SessionProvider>
+    </BrowserRouter>
   );
 }
-
-export default App;
