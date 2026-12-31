@@ -352,7 +352,7 @@ The first version ran seven separate services that did not share data. See [arch
 | Command | Purpose |
 | --- | --- |
 | `scripts/dev.sh --demo` | Server and web page with live updates, and invented records |
-| `scripts/check.sh` | Linters, 178 server tests, 17 web tests and the web build |
+| `scripts/check.sh` | Linters, 183 server tests, 17 web tests and the web build |
 
 GitHub runs the same checks on every pull request.
 

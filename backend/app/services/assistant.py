@@ -51,12 +51,15 @@ PAGES = {
 }
 TEXT = {
     "en": {
-        "lost": "Open Lost & Found and report the missing person with a clear face photo. It is compared "
+        "lost": "Open the Lost & Found page in Trinetra and report the missing "
+                "person with a clear face photo. It is compared "
                 "with found people and camera footage. For a child, also call 1098 or 112 now.",
-        "family": "Open Family, create a group and share its code. Everyone who shares their location "
+        "family": "Open the Family page in Trinetra, create a group and share its "
+                  "code. Everyone who shares their location "
                   "appears on one map, and you are told when someone is too far away.",
         "route": "Open the map, choose where you are and where you want to go. Less crowded routes come first.",
-        "problem": "Open Report a problem, choose what is wrong and send it. The control room checks it and sends "
+        "problem": "Open the Report a problem page in Trinetra, choose what is wrong "
+                   "and send it. The control room checks it and sends "
                    "someone. If anyone is in danger, call 112 first.",
         "crowd_none": "No camera has reported crowd levels in the past 30 minutes, so I cannot say how busy it is.",
         "crowd": "Latest crowd levels: {list}.", "none": "I could not find any listed nearby.",
@@ -144,20 +147,27 @@ def _facts(topic: str | None) -> str:
 def _air() -> str:
     try:
         data = conditions.air()
-        return f"Air quality index (US scale) {data['aqi']}, PM2.5 {data['pm2_5']} µg/m³."
+        return (f"Air quality index (US scale) {data['aqi']}, PM2.5 {data['pm2_5']} µg/m³. "
+                "When it is above 100: limit hard walking. Children, older people and anyone with breathing problems "
+                "should wear a well-fitting mask outside.")
     except SourceUnavailable:
         return "Air quality is not available right now."
 
 
-def _shareable(history: list[dict]) -> list[dict]:
-    """Earlier messages for Gemini, without emergencies and the answers to them."""
-    kept, skipping = [], False
+def _still_emergency(message: str, before: bool) -> bool:
+    """A follow-up such as "he is 60 and has diabetes" belongs to the emergency before it."""
+    return is_emergency(message) or (before and detect_topic(message) is None)
+
+
+def _shareable(history: list[dict]) -> tuple[list[dict], bool]:
+    """Earlier messages for Gemini without emergencies, and whether the conversation is still about one."""
+    kept, emergency = [], False
     for turn in history:
         if turn["role"] == "user":
-            skipping = is_emergency(turn["text"])
-        if not skipping:
+            emergency = _still_emergency(turn["text"], emergency)
+        if not emergency:
             kept.append(turn)
-    return kept[-6:]
+    return kept[-6:], emergency
 
 
 def generate(instruction: str, contents: list[dict], seconds: float = GEMINI_SECONDS) -> str:
@@ -176,11 +186,12 @@ def _ask_gemini(message: str, language: str, facts: str, history: list[dict]) ->
     settings = get_settings()
     turns = [
         {"role": "user" if turn["role"] == "user" else "model", "parts": [{"text": turn["text"]}]}
-        for turn in _shareable(history)
+        for turn in history
     ]
     instruction = (
         f"You help pilgrims at {settings.event_name}. Reply in the language with code '{language}', in at "
-        "most 90 words of plain text. Use only the facts given for anything local or current. If they do "
+        "most 90 words of plain text. Lost & Found, Family, Map, SOS and Report a problem are pages in the Trinetra "
+        "app, not places to go to.  Use only the facts given for anything local or current. If they do "
         f"not cover the question, say so. In danger, tell the person to call {NUMBERS}. Facts: {facts}"
     )
     try:
@@ -192,11 +203,12 @@ def _ask_gemini(message: str, language: str, facts: str, history: list[dict]) ->
 
 def answer(message: str, language: str, history: list[dict]) -> dict:
     language = language_of(message, language)
-    topic = detect_topic(message)
+    earlier, emergency = _shareable(history)
+    topic = "emergency" if _still_emergency(message, emergency) else detect_topic(message)
     reply, source = built_in(topic, language), "built-in"
     # Emergencies always get the fixed, checked answer, immediately.
     if get_settings().gemini_api_key and topic != "emergency":
-        generated = _ask_gemini(message, language, _facts(topic), history)
+        generated = _ask_gemini(message, language, _facts(topic), earlier)
         if generated:
             reply, source = generated, "gemini"
     return {"reply": reply, "topic": topic, "page": PAGES.get(topic or ""), "source": source, "language": language}

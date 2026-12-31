@@ -14,8 +14,9 @@ passed\ out|not\ (waking|responding|moving)|(won't|wont|doesn't|cannot|can't)\ w
 sunstroke|seizures?|convuls\w*|epilep\w*|pains?|painful|(chest|heart)\ (is\ )?(tight|hurt|pain|ach)\w*|chok(e|es|ed|ing)
 suffocat\w*|breathless\w*|breath(ing|e)?|snake\w*|scorpion|bitten|drown\w*|burn(t|ed|s|ing)?|on\ fire|fire|poison\w*
 overdose|electrocut\w*|electric\ shock|fell|fallen\ (down|on|off|from|into)|broken\ (arm|leg|bone|hand|foot|hip|neck)
-fractur\w*|trampl\w*|crushed|dying|died|is\ dead|suicide|kill\ (myself|himself|herself)|stabb?ed|shot
-attacked|assault\w*
+fractur\w*|trampl\w*|crushed|dying|(?<!phone\ )(?<!battery\ )(?<!mobile\ )died|is\ dead|suicide|kill\ (myself|himself|herself)|stabb?ed|shot
+attacked|assault\w*|guns?|knife|knives|weapons?|bombs?|shooting
+in\ labou?r|giving\ birth|water\ broke
 molest\w*|raped?|kidnap\w*|vomit\w*|dizz\w*|fever|(feel|feeling|is|am|very)\ (sick|ill|unwell)|allergic|labou?r\ pains?
 behosh|saans|dard|khoon|chot|saanp|bachao|doob\w*|gir\ ga\w*|jal\ ga\w*|ulti|chakkar|bukhar|zehar|mar\ (gay|rah)\w*
 ^\W*(please\ )?help(\ me|\ us)?(\ please)?\W*$
@@ -33,7 +34,7 @@ OTHER = """
 అంబులెన్స్ కాపాడండి రక్షించండి నొప్పి ఊపిరి (?<!వి)శ్వాస స్పృహ రక్త గాయ పడిపోయ పాము
 మునిగి కాలిపో మంట మూర్ఛ గుండె వాంతి వాంతు విషం చనిపో జ్వరం
 అత్యవసర ప్రమాద
-ஆம்புலன்ஸ் காப்பாற்ற வலி மூச்சு மயக்க மயங்கி ரத்த காயம் விழுந்த பாம்பு மூழ்கி தீக்காய
+ஆம்புலன்ஸ் காப்பாற்ற வலி மூச்சு மயக்க மயங்கி ரத்த காயம் விழுந்த பாம்பு மூழ்க தீக்காய
 தீப்பிடி தீ_விபத்து வலிப்பு நெஞ்சு மாரடைப்பு வாந்தி விஷம்
 காய்ச்சல் அவசர விபத்து இறந்து
 એમ્બ્યુલન્સ બચાવો દુખ (?<!વિ)શ્વાસ બેભાન લોહી ઘાયલ ઈજા ઇજા પડી_ગ સાપ_કરડ સાપે ડૂબ દાઝ
