@@ -81,9 +81,10 @@ def update_zone(zone_id: int, body: Zone, user: Zones) -> dict:
 @router.delete("/zones/{zone_id}", status_code=204)
 def delete_zone(zone_id: int, user: Zones) -> None:
     zone = db.row("SELECT name FROM zones WHERE id = ?", zone_id)
-    if zone:
-        db.execute("DELETE FROM zones WHERE id = ?", zone_id)
-        log(user, "deleted a zone", zone["name"])
+    if zone is None:
+        raise HTTPException(404, "Zone not found")
+    db.execute("DELETE FROM zones WHERE id = ?", zone_id)
+    log(user, "deleted a zone", zone["name"])
 
 
 @router.get("/media/{name:path}")

@@ -126,6 +126,7 @@ def update_camera(camera_id: int, body: CameraIn) -> dict:
 
 @router.delete("/cameras/{camera_id}", status_code=204)
 def delete_camera(camera_id: int) -> None:
+    _camera(camera_id)
     db.execute("DELETE FROM cameras WHERE id = ?", camera_id)
     cameras.forget(camera_id)
 

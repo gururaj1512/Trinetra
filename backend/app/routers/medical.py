@@ -202,6 +202,7 @@ def update_camp(camp_id: int, body: Camp, user: CampEditor) -> dict:
 @router.delete("/camps/{camp_id}", status_code=204)
 def delete_camp(camp_id: int, user: CampEditor) -> None:
     camp = db.row("SELECT name FROM camps WHERE id = ?", camp_id)
-    if camp:
-        db.execute("DELETE FROM camps WHERE id = ?", camp_id)
-        log(user, "deleted a camp", camp["name"])
+    if camp is None:
+        raise HTTPException(404, "Camp not found")
+    db.execute("DELETE FROM camps WHERE id = ?", camp_id)
+    log(user, "deleted a camp", camp["name"])
