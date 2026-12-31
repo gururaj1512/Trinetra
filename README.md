@@ -91,7 +91,7 @@ about 80 MB at start, 135 MB when idle after use, and up to 1.2 GB while running
 scripts/check.sh
 ```
 
-This runs the linters, 69 backend tests, 13 web tests and the web build.
+This runs the linters, 68 backend tests, 13 web tests and the web build.
 For live reload, run `backend/.venv/bin/uvicorn app.main:app --reload` in `backend/` and `npm run dev` in `web/`.
 
 ## License
