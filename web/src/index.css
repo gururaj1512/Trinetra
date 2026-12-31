@@ -1,57 +1,161 @@
 @import 'tailwindcss';
 
-@theme {
-  --font-sans: 'Inter Variable', 'Noto Sans Devanagari', system-ui, sans-serif;
-  --font-display: 'Poppins', 'Noto Sans Devanagari', system-ui, sans-serif;
+@font-face {
+  font-family: 'Anek Display';
+  font-weight: 100 800;
+  font-display: swap;
+  /* The font leaves room for vowel signs above the line, which makes Latin text sit too high beside icons. */
+  ascent-override: 92%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+  src: url('../node_modules/@fontsource-variable/anek-devanagari/files/anek-devanagari-devanagari-wght-normal.woff2') format('woff2');
+  unicode-range: U+0, U+D, U+20, U+A0, U+900-97F, U+200B-200D, U+2044, U+20B9, U+25CC, U+A8FB;
+}
+@font-face {
+  font-family: 'Anek Display';
+  font-weight: 100 800;
+  font-display: swap;
+  /* The font leaves room for vowel signs above the line, which makes Latin text sit too high beside icons. */
+  ascent-override: 92%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+  src: url('../node_modules/@fontsource-variable/anek-devanagari/files/anek-devanagari-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'Anek Display';
+  font-weight: 100 800;
+  font-display: swap;
+  /* The font leaves room for vowel signs above the line, which makes Latin text sit too high beside icons. */
+  ascent-override: 92%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+  src: url('../node_modules/@fontsource-variable/anek-devanagari/files/anek-devanagari-extra-wght-normal.woff2') format('woff2');
+  unicode-range: U+302, U+307, U+30A, U+327, U+2007-2008, U+200A, U+2070, U+2074-2079, U+2080-2089, U+2219, U+FB01-FB02;
+}
 
-  --color-saffron-50: #fff7ed;
-  --color-saffron-100: #ffedd5;
-  --color-saffron-200: #fed7aa;
-  --color-saffron-300: #fdba74;
-  --color-saffron-400: #fb923c;
-  --color-saffron-500: #f97316;
-  --color-saffron-600: #ea580c;
-  --color-saffron-700: #c2410c;
-  --color-saffron-800: #9a3412;
-  --color-saffron-900: #7c2d12;
+@custom-variant dark (&:where(.dark, .dark *));
 
-  --shadow-sacred: 0 6px 20px -8px rgb(194 65 12 / 0.18);
+/* Colours are named by their job, so pages never choose a light or dark value themselves. */
+:root {
+  --canvas: #f3f6f8;
+  --surface: #ffffff;
+  --sunken: #edf1f4;
+  --line: #dce3e9;
+  --line-strong: #b9c5cf;
+  --ink: #12222f;
+  --muted: #526473;
+  --brand: #0b5a73;
+  --brand-strong: #084457;
+  --brand-soft: #e0eff4;
+  --on-brand: #ffffff;
+  --accent: #f0a31c;
+  --accent-soft: #fdf1d8;
+  --accent-ink: #7a4a00;
+  --danger: #b9252b;
+  --danger-strong: #951b21;
+  --danger-soft: #fdeaea;
+  --danger-ink: #8c1a20;
+  --good-soft: #e2f4e6;
+  --good-ink: #17602a;
+  --warn-soft: #fff0d6;
+  --warn-ink: #7d4500;
+  --info-soft: #e3effc;
+  --info-ink: #154a80;
+  --series: #257de0;
+  --shadow: 0 1px 2px rgb(18 34 47 / 0.05), 0 8px 24px -14px rgb(18 34 47 / 0.22);
+  color-scheme: light;
+}
+.dark {
+  --canvas: #0a141b;
+  --surface: #12202a;
+  --sunken: #192a36;
+  --line: #243844;
+  --line-strong: #3d5666;
+  --ink: #e6eef3;
+  --muted: #9fb2bf;
+  --brand: #5fc0d9;
+  --brand-strong: #8ad3e6;
+  --brand-soft: #15394a;
+  --on-brand: #04212b;
+  --accent: #f5b041;
+  --accent-soft: #3a2c10;
+  --accent-ink: #f8cf86;
+  --danger: #e5555b;
+  --danger-strong: #ef7378;
+  --danger-soft: #40191d;
+  --danger-ink: #ffb3b6;
+  --good-soft: #143522;
+  --good-ink: #93dca6;
+  --warn-soft: #3b2a0f;
+  --warn-ink: #f6c777;
+  --info-soft: #142f4b;
+  --info-ink: #a5cdf7;
+  --series: #338ced;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', 'Anek Display', system-ui, sans-serif;
+  --font-display: 'Anek Display', 'Inter Variable', system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-good-soft: var(--good-soft);
+  --color-good-ink: var(--good-ink);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-ink: var(--warn-ink);
+  --color-info-soft: var(--info-soft);
+  --color-info-ink: var(--info-ink);
+  --shadow-card: var(--shadow);
+  --animate-enter: enter 160ms ease-out;
+  --animate-slide: slide 200ms ease-out;
+}
+@keyframes enter {
+  from { opacity: 0; transform: translateY(4px) scale(0.98); }
+}
+@keyframes slide {
+  from { transform: translateX(-100%); }
 }
 
 @layer base {
   body {
-    @apply bg-saffron-50 text-stone-800 antialiased;
+    @apply bg-canvas text-ink antialiased;
   }
   h1, h2, h3 {
-    @apply font-display text-stone-900;
+    @apply font-display font-semibold text-balance;
   }
-  button:not(:disabled), select, label[for] {
+  button:not(:disabled), select, label[for], summary {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--color-saffron-600);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }
 
 @layer components {
-  .bg-sacred {
-    background-image: linear-gradient(135deg, #dd5a0c 0%, #c2410c 60%, #9a3412 100%);
-  }
   .field {
-    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:text-sm disabled:bg-stone-100;
+    @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-base text-ink placeholder:text-muted sm:text-sm disabled:bg-sunken;
   }
-  .btn {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
-  }
-  .btn-primary {
-    @apply bg-saffron-700 text-white hover:bg-saffron-800;
-  }
-  .btn-secondary {
-    @apply border border-stone-300 bg-white text-stone-800 hover:bg-saffron-50;
-  }
-  .btn-danger {
-    @apply bg-red-700 text-white hover:bg-red-800;
+  .link {
+    @apply font-medium text-brand underline underline-offset-2 hover:text-brand-strong;
   }
 }
 
@@ -59,6 +163,7 @@
 .leaflet-container {
   z-index: 0;
   font: inherit;
+  color: #12222f;
 }
 
 /* The Google Translate banner covers the page header. */
