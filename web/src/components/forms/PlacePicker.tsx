@@ -1,6 +1,7 @@
 import { LocateFixed, Search } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { cn } from '../../lib/cn';
 import { locate, useAction, useEvent } from '../../lib/hooks';
 import { Button } from '../ui';
 import Map, { Pin, type Point } from '../map/Map';
@@ -24,7 +25,7 @@ export function PlaceSearch({ label, value, onChange }:
     <div>
       <span className="mb-1 block text-sm font-medium">{label}</span>
       <div className="flex gap-2">
-        <input className="field" aria-label={label} value={text} placeholder={value?.name ?? 'Search a place'}
+        <input aria-label={label} value={text} className={cn('field', value && 'placeholder:text-ink')} placeholder={value?.name ?? 'Search a place'}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } }} />
         <Button variant="secondary" size="icon" onClick={search} disabled={busy} aria-label={`Search ${label}`}><Search size={16} /></Button>

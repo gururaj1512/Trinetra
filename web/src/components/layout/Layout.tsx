@@ -127,7 +127,7 @@ export default function Layout() {
             <p role="status" className="flex max-w-72 items-start gap-2 rounded-lg bg-ink p-3 text-sm text-canvas">
               {voice} <button type="button" onClick={() => setVoice(null)} aria-label="Dismiss"><X size={16} /></button>
             </p>)}
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             {canListen && <Button variant="secondary" size="icon" className="size-12 rounded-full shadow-lg" onClick={() => void command()} aria-label="Voice navigation" title="Voice navigation"><Mic size={20} /></Button>}
             <Button size="icon" className="size-12 rounded-full shadow-lg" onClick={() => setChat(true)} aria-label="Open assistant" title="Assistant"><Bot size={22} /></Button>
           </div>
