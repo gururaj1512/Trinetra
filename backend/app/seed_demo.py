@@ -122,22 +122,22 @@ def _incidents(users: dict) -> None:
 
 
 def _cases(users: dict) -> None:
-    # The photos are public domain NASA portraits, see tests/fixtures/SOURCES.md. The reports are not about them.
+    # People from a stock photo of a crowd, see tests/fixtures/SOURCES.md. The reports are not about them.
+    # The number is the face in the photo, 0 for the largest one.
     reports = [
-        ("missing", "Test person A (Demo)", 40, "Sangam Nose", "Orange suit", ["person_a_1.jpg"],
+        ("missing", "Test person A (Demo)", 40, "Sangam Nose", "Blue checked shirt", "crowd_person_a.jpg", 0,
          users["pilgrim"]["id"]),
-        ("found", None, None, "Medical camp, Sector 4", "Blue suit", ["person_a_2.jpg"], None),
-        ("missing", "Test person B (Demo)", 45, "Prayagraj Junction", "Orange suit", ["person_b_1.jpg"], None),
+        ("found", None, None, "Medical camp, Sector 4", "Checked shirt", "crowd_people.jpg", 3, None),
+        ("missing", "Test person B (Demo)", 45, "Prayagraj Junction", "Navy polo shirt", "crowd_person_b.jpg", 0, None),
     ]
-    for kind, name, age, place, clothing, photos, user_id in reports:
-        if missing_models() or not all((PHOTOS / p).exists() for p in photos):
+    for kind, name, age, place, clothing, photo, face, user_id in reports:
+        if missing_models() or not (PHOTOS / photo).exists():
             print("Reports with photos were skipped, because the photos or the models are not here.")
             break
         case_id = db.insert("cases", **_record(kind[0].upper(), _ago(hours=random.randint(1, 5)), user_id),  # noqa: S311
                             kind=kind, name=name, age=age, place=place, clothing=clothing, contact_name="Demo contact",
                             contact_phone=PHONE, lat=25.4266, lon=81.8876)
-        for photo in photos:
-            add_photo(case_id, (PHOTOS / photo).read_bytes())
+        add_photo(case_id, (PHOTOS / photo).read_bytes(), face)
         compare_reports(case_id)
     for day in range(1, 13):
         for _ in range(random.randint(0, 5)):  # noqa: S311

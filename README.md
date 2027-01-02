@@ -70,12 +70,15 @@ the right face. The face is then compared with every open report of the other ki
 The control room sees possible matches side by side and decides on each one. Volunteers can add a sighting from the ground, which waits for the same check.
 Families follow the report and see confirmed matches only. They can withdraw it at any time, which deletes the photos at once.
 
-![Reviewing a match](docs/images/review.webp)
+Here the missing person was found in a video of a crowd, and the full frame shows where they stand:
+
+![Finding a person in a crowd](docs/images/review.webp)
 
 | Measured | Result |
 | --- | --- |
 | Same person, different photos | Similarity 61 to 84 of 100 (5 photos of 2 people) |
-| Different people | Similarity 13 or less |
+| Different people | Similarity 13 or less in portraits. In a crowd photo with 62 usable faces, the closest two strangers reached 48 |
+| Wrong suggestions in that crowd | 6 of 1,891 pairs of strangers would show as "possible", none as "strong" |
 | Limits | "Possible" from 40, "strong" from 55. A person must confirm every match |
 | Checking a photo with 7 faces | 0.04 seconds, 0.26 the first time |
 | Sending a report and comparing it | 0.01 seconds with a handful of open reports |
@@ -202,7 +205,11 @@ every five seconds, not video. Alerts are not repeated while one is open, and cr
 
 One upload runs any mix of four checks in a single pass: crowd size, weapons, fire and fighting, and missing people. The footage is deleted afterwards.
 
-![Analysis result](docs/images/analysis.webp)
+![A crowd video: two missing people found, and the crowd counted](docs/images/analysis.webp)
+
+A possible weapon is shown with a box around it, and a person decides:
+
+![A possible firearm](docs/images/weapons.webp)
 
 | Check | Measured accuracy |
 | --- | --- |
@@ -248,11 +255,20 @@ which loads only after a language is chosen. Names, phone numbers and notes are 
 
 ### About the pictures
 
-People in the screenshots are from openly licensed photos ([sources](backend/tests/fixtures/SOURCES.md)), and all names, reports and phone numbers are invented.
-The records in them have nothing to do with the people shown. Camera pictures are still photos played as a camera feed.
-The people in the video call pictures are drawings, played as the camera of a test browser. The calls themselves were real ones between separate browsers.
-The firearm photo in the footage picture is by Evdpnl and the street photo by George E. Koronaios, both
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), resized and placed inside a video frame or a camera feed.
+All names, reports, illnesses and phone numbers are invented and have nothing to do with the people shown, who are from stock photos.
+Camera pictures and videos are still photos played as a camera feed or a video. The video calls were real ones between separate browsers.
+
+The missing-person photos were cut from the same crowd photo that the system then searched. That makes the similarity in the pictures (97 and 98)
+higher than with two different photos of a person, where 61 to 84 was measured.
+
+- Crowd with the missing people: [Luis Quintero](https://www.pexels.com/es-es/foto/gente-multitud-muchedumbre-evento-11972899/), Pexels
+- Doctors: [Oys Photography](https://www.pexels.com/photo/docto-19438558/) and [cottonbro studio](https://www.pexels.com/photo/close-up-of-a-female-doctor-with-a-stethoscope-7578810/), Pexels
+- Patient: [Nishant Aneja](https://www.pexels.com/photo/man-wearing-red-turban-2385044/), Pexels
+- Bandaged hand: [RDNE Stock project](https://www.pexels.com/photo/person-applying-bandage-on-another-person-s-hand-6519905/), Pexels
+- Crowd at the Sangam: Gkm563, CC0
+- Firearm: Evdpnl, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), resized and placed inside a video frame
+
+The Pexels photos are free to use under the [Pexels licence](https://www.pexels.com/license/). More about the photos in this repository: [sources](backend/tests/fixtures/SOURCES.md).
 
 ## Performance
 

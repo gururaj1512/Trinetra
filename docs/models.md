@@ -19,7 +19,9 @@ so expect lower accuracy on real cameras. They are not a benchmark.
 | Check | Result |
 | --- | --- |
 | Same person, different photos | Similarity 0.61 to 0.84 (5 photos of 2 people) |
-| Different people | Similarity 0.13 or less |
+| Different people, portraits | Similarity 0.13 or less |
+| Different people, one crowd photo | 62 usable faces of 40 pixels or more. The closest two people reached 0.48, and 6 of 1,891 pairs reached 0.40, which shows as "possible". None reached 0.55, "strong" |
+| Two people searched in that crowd photo | Both found, similarity 0.90 and 0.95. The search photos were cut from the same picture, so a real search scores lower |
 | Portraits and small groups | Exact in 2 of 2 group photos (7 and 5 people). One solo portrait counted as 2 |
 | Packed crowds | About 390 people estimated in the Sangam photo. The true count is unknown |
 | Fire and smoke | 6 of 6 colour photos with obvious fire. Two fainter smoke photos and one engraving were not flagged |

@@ -28,6 +28,16 @@ def test_person_is_found_in_a_group_photo(image):
     assert scores[1] < POSSIBLE
 
 
+@pytest.mark.parametrize("person", ["crowd_person_a", "crowd_person_b"])
+def test_person_is_found_in_a_crowd_without_a_second_suggestion(image, person):
+    target = find_faces(image(person))[0].embedding
+    crowd = find_faces(image("crowd_people"))
+    assert len(crowd) > 50
+    scores = sorted((f.embedding @ target for f in crowd), reverse=True)
+    assert scores[0] > STRONG
+    assert scores[1] < POSSIBLE
+
+
 def test_counts_separate_people_exactly(image):
     assert measure_crowd(image("person_b_1")).people == 1
     result = measure_crowd(image("group"))
